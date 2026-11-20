@@ -50,3 +50,44 @@ Dash to Dock stays the dock and Zorin Taskbar stays disabled. The preset is `m3e
 private bus/dconf/runtime dir, dconf guard) with the installed Dash to Dock, m3e-extensions, m3e-motion (patched),
 barre-etat, three real client windows, and compares the first and last Pixel states (`bench/compare.py`: structure and
 pixels, clock excluded). Output: PNG captures, `layouts.json`, `round-trip.json`, `shell.log`.
+
+## Unified bench (post-install theme-material): cells for the ChromeOS layout
+
+The layout is covered by the project's unified bench as the bench `shelf` (`outils/m3e-banc-shelf/` of post-install,
+provider `lance.sh`, matrix entries `shelf.*`). `integration/bench.diff` is the change to post-install that adds it
+(`patch -p1` from `post-install/`); it does not touch anything else than the bench, its pins, tests and the matrix.
+
+* **Pinned input**: `bench/lib/bench-pins.json` pins `SHELF_COMMIT` (full hash) of this repository (`SHELF_REPO`,
+  `~/Projets/Personal/m3e-shelf`). `bench/tools/fetch-bench-inputs.sh` takes `git archive` of that commit (never the working
+  tree), lays out `zorin-taskbar@zorinos.com` (src + metadata + schemas + ui) and `m3e-layout@ardoise.local`, compiles the
+  schemas and keeps `integration/` of the commit (the m3e-motion panel-background patch, applied by `lance.sh` unless the
+  tree already carries it). **To bench new work: commit it, put the new hash in `SHELF_COMMIT`, run
+  `bash post-install/theme-material/bench/tools/fetch-bench-inputs.sh`.** Merging this branch is not enough: the bench
+  tests what the pinned commit is.
+* **Scenarios** (checks cells, dark and light, scale 1 gating and 1.6 survey = the real 160 % screen): `shelf`
+  (position, height = configured `panel-size`, centred, no top bar, work area), `launcher`, `indicators` (running apps
+  have a centred indicator under the icon, stopped ones none, apps centred and evenly spaced), `status`, `menus` (quick
+  settings and calendar open upward, arrow on the bottom side, on the monitor), `round-trip` (Pixel -> ChromeOS -> Pixel:
+  structure identical + Pixel captures identical, clock excluded), `switch-motion` (frames of the switch with animations
+  on). Every cell also fails on a JS error, a stylesheet error or an extension exception in the Shell log.
+  Captures for the eye: `<output>/providers/shelf/<scale>/<mode>/shelf-<name>.png`.
+* **Add a cell** (the style, tablet and launcher work do this against the same structure):
+  1. measure: a function in `m3e-banc-shelf@ardoise.local/measure.js` (raw numbers in logical px, no verdict);
+  2. scenario: an entry in `scenarios.js` (`async (bench, mode) => result`; `bench.ready(mode, 'chromeos'|'pixel')`,
+     `bench.switchTo`, `bench.capture`, `bench.wait/waitUntil`, `bench.animations(true)` for motion, `bench.snap()`);
+  3. judge: a function in `judge.py` returning `cells.measure(key, expected, measured, ok)` items, registered in `JUDGES`;
+  4. its name in `DEFAULT` of `lance.sh` (ordered: `round-trip` last) and a matrix entry in `matrix/surfaces.json`
+     (`bench` `shelf`, `scenario` the name, `states` `["checks"]`, scales `[1, 1.6]`), then `python3 matrix/report.py`;
+  5. a unit test in `outils/m3e-banc-shelf/tests/` on synthetic measures (no Shell needed).
+* **Tie a measure to the design contract** (heights, radii, colours of the shelf) once the style defines the tokens: add
+  the token to `contract/tokens/`, then an entry in `EXPECTED` of `ties.py` in the same change, e.g.
+  `{"shelf": {"hauteur": "@{size.shelf.height}", "rayon": "@{shape.shelf.radius}", "fond": "@{color.surface_container}"}}`
+  (grammar of `bench/lib/expect.py`; `launcher` and `status` ties read the launcher and the quick settings button), and list
+  the tokens in the entry's `contract` in the matrix. A token the contract lacks is an error cell, never a skip.
+  Until then the geometry is judged against the shelf's own configuration and relations (centred, left of, upward).
+* **Motion**: `frames.js` `recordFrames(sample, action, bench)` samples at every painted frame until the values settle;
+  the tablet/transition work builds its scenarios on it (judge the trajectory: bounded, monotonic, settled in time).
+* **Run** (under the bench lock, like every nested Shell): `python3 bench/run.py --cells 'shelf.*' --scales 1 --no-compare`
+  for the new cells only; `--quick --compare` plays them with the style benches (bench `shelf` is in `QUICK_BENCHES`, so
+  `deliver.sh` gates on it). The `bench/run.sh` of this repository stays as a stand-alone development tool.
+
