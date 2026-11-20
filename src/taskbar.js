@@ -1341,21 +1341,17 @@ export const Taskbar = class extends EventEmitter {
 
       if (this.showAppsButton.checked) {
         //override escape key to return to the desktop when entering the overview using the showapps button
-        SearchController._onStageKeyPress = function (actor, event) {
-          if (
-            Main.modalCount == 1 &&
-            event.get_key_symbol() === Clutter.KEY_Escape
-          ) {
+        // Shell 51 signature: no arguments, the key comes from the controller's own key controller
+        // (searchController.js _onStageKeyPress / _stageKeyController).
+        SearchController._onStageKeyPress = function () {
+          const [, symbol] = this._stageKeyController.get_key()
+          if (Main.modalCount == 1 && symbol === Clutter.KEY_Escape) {
             this._searchActive ? this.reset() : Main.overview.hide()
 
             return Clutter.EVENT_STOP
           }
 
-          return Object.getPrototypeOf(this)._onStageKeyPress.call(
-            this,
-            actor,
-            event,
-          )
+          return Object.getPrototypeOf(this)._onStageKeyPress.call(this)
         }
 
         let overviewHiddenId = Main.overview.connect('hidden', () => {
