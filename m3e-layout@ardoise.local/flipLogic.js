@@ -6,8 +6,9 @@
 const centre = (start, size) => start + size / 2;
 const ratio = (before, after) => (after === 0 ? 1 : before / after);
 
-// The transform (pivot at the centre) that shows an actor laid out at `after` where `before` was. `shift` is the
-// translation already carried by an ancestor (the shelf's own slide): it is not repeated on the actor.
+// The transform (pivot at the centre) that shows an actor laid out at `after` where `before` was. `shift` is a
+// translation an ancestor carries that `after` does not include (rects measured with get_transformed_extents already
+// include it: then none).
 export function flipTransform(before, after, shift = {x: 0, y: 0}) {
     return {
         scale_x: ratio(before.width, after.width),

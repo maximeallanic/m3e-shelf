@@ -30,6 +30,10 @@ function elements(dtp) {
     return [...set].filter(a => a.mapped && a.visible && a.opacity > 0);
 }
 
+// What identifies an element across the change. A relayout of the taskbar (new panel size) destroys its icons and builds
+// new ones: an app's icon is the same icon to the eye, so it is matched by its app; everything else is its own actor.
+const keyOf = actor => actor.child?._delegate?.app?.get_id?.() ?? actor;
+
 const isPrimaryCapture = actor => {
     const m = Main.layoutManager.primaryMonitor;
     return Boolean(m) && actor.x === m.x && actor.y === m.y && actor.width === m.width && actor.height === m.height;
@@ -42,15 +46,19 @@ export class Morph {
 
     // First: the shelf as displayed. Returns what commit() needs.
     snapshot(dtp) {
-        if (!animationsOn() || !dtp.panelBox.visible)
+        if (!animationsOn())
             return null;
         const box = dtp.panelBox;
+        // Hidden (the hotseat over an app): nothing to morph from; if the shelf appears, it slides in (commit()).
+        if (!box.visible || box.translation_y > 0)
+            return {dtp, hidden: true, rects: new Map(), ghosts: new Map(), box: null};
+        const shown = elements(dtp);
         return {
             dtp,
             box: rectOf(box),
-            hidden: box.translation_y > 0,
-            rects: new Map(elements(dtp).map(a => [a, rectOf(a)])),
-            ghosts: new Map(elements(dtp).map(a => [a, this._ghost(a)])),
+            hidden: false,
+            rects: new Map(shown.map(a => [keyOf(a), rectOf(a)])),
+            ghosts: new Map(shown.map(a => [keyOf(a), this._ghost(a)])),
         };
     }
 
@@ -66,7 +74,7 @@ export class Morph {
         this._run = run;
         const after = rectOf(box);
         const monitor = Main.layoutManager.primaryMonitor;
-        run.clip = bandHeight(before.box, after, monitor);
+        run.clip = bandHeight(before.box ?? after, after, monitor);
         this._cover(run);
         const container = Main.layoutManager.screenTransition;
         run.addedId = container.connect('child-added', (_c, actor) => this._clip(run, actor));
@@ -76,31 +84,38 @@ export class Morph {
             actor.set(from);
             animer(actor, targets, {ressort: spring, fin: () => this._done(run)});
         };
-        // panelBox: the extra height is taken by a slide up (it ends where intellihide wants it: at 0 when shown).
-        if (!before.hidden && box.translation_y === 0 && moved(before.box, after)) {
-            const slide = growSlide(before.box, after);
-            go(box, {translation_y: slide.y}, {translation_y: 0}, SPRING.morph);
+        // panelBox's translation is also driven by intellihide (hide / reveal), which takes it over without ending this
+        // animation: not counted, the run does not wait for it.
+        const slide = (from, to, spring) => {
+            box.translation_y = from;
+            animer(box, {translation_y: to}, {ressort: spring});
+        };
+        // panelBox: a hidden hotseat that gives way to the shelf slides in; a shelf that grows takes its extra height as a
+        // slide up. Both end where intellihide wants it: at 0 when shown.
+        if (before.hidden && box.visible && box.translation_y === 0) {
+            slide(after.height, 0, SPRING.reveal);
+        } else if (!before.hidden && box.translation_y === 0 && moved(before.box, after)) {
+            slide(growSlide(before.box, after).y, 0, SPRING.morph);
         }
-        const shift = {x: 0, y: before.hidden ? 0 : box.translation_y};
-        for (const [actor, was] of before.rects) {
-            const ghost = before.ghosts.get(actor);
-            if (!actor.mapped || !actor.visible) {
-                if (ghost)
-                    this._leave(run, ghost);
+        const now = new Map(elements(dtp).map(a => [keyOf(a), a]));
+        for (const [key, was] of before.rects) {
+            const ghost = before.ghosts.get(key);
+            const actor = now.get(key);
+            if (!actor) {
+                this._leave(run, ghost);
                 continue;
             }
-            ghost?.destroy();
-            const now = rectOf(actor);
-            if (!moved(was, now))
+            ghost.destroy();
+            const rect = rectOf(actor);
+            if (!moved(was, rect))
                 continue;
             const pivot = actor.pivot_point;
             run.saved.set(actor, [pivot.x, pivot.y]);
             actor.set_pivot_point(0.5, 0.5);
-            const start = flipTransform(was, now, shift);
-            go(actor, start, IDENTITY, SPRING.morph);
+            go(actor, flipTransform(was, rect), IDENTITY, SPRING.morph);
         }
-        for (const actor of elements(dtp)) {
-            if (before.rects.has(actor))
+        for (const [key, actor] of now) {
+            if (before.rects.has(key))
                 continue;
             run.saved.set(actor, null);
             go(actor, {opacity: 0, scale_x: 0.8, scale_y: 0.8}, {opacity: 255, scale_x: 1, scale_y: 1}, SPRING.morph);

@@ -10,6 +10,7 @@
 //     below the shelf, so that taps on the icons are the shelf's; the swipe recogniser listens on the stage and still
 //     sees every swipe that starts in the bottom band. Its pill is shown only while the hotseat is hidden.
 //   - TouchUp is a companion that tablet-mode turns on and off: this follows its extension state.
+// TouchUp's emitter passes the payload only (no sender), unlike a GObject signal.
 // TouchUp is read through the same module instances the Shell loaded (its extension.js and its navigation bar
 // feature); with another release (the install pins release 22) the hook is not made and the hotseat is revealed
 // by intellihide alone, which says so in the journal.
@@ -53,6 +54,9 @@ export class HotseatGestures {
             const feature = ext.dir.get_child('features/navigationBar/navigationBarFeature.js').get_uri();
             const {default: TouchUp} = await import(root);
             const {NavigationBarFeature} = await import(feature);
+            // TouchUp may have been turned off again while the modules loaded (tablet mode left): nothing to hook.
+            if (Main.extensionManager.lookup(TOUCHUP)?.state !== ExtensionState.ACTIVE)
+                return;
             const instance = TouchUp.instance;
             if (!instance)
                 throw new Error('TouchUp has no running instance');
@@ -91,9 +95,9 @@ export class HotseatGestures {
         const box = dtp.panelBox;
         this._ids = [
             [manager, manager.connect('gesture-started', () => this._started(dtp))],
-            [manager, manager.connect('gesture-progress', (_g, state) => this._progress(dtp, state))],
+            [manager, manager.connect('gesture-progress', state => this._progress(dtp, state))],
             [manager, manager.connect('navigation-started', () => this._navigating(dtp))],
-            [manager, manager.connect('gesture-ended', (_g, state) => this._ended(dtp, state))],
+            [manager, manager.connect('gesture-ended', state => this._ended(dtp, state))],
             [box, box.connect('notify::translation-y', () => this._pill(dtp))],
             [box, box.connect('notify::visible', () => this._pill(dtp))],
         ];
