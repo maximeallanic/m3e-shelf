@@ -1,0 +1,338 @@
+// Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+//
+// Content of the launcher: search field, the recent row, the app grid (apps and folders), an open folder, and the
+// search results (the Shell's own SearchResultsView: app, file and remote providers, Google Hub's included once it
+// has registered with the Shell's search controller; see searchBridge.js). Keyboard navigation lives here too.
+import Atk from 'gi://Atk';
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import St from 'gi://St';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Search from 'resource:///org/gnome/shell/ui/search.js';
+
+import {LauncherAppIcon, FolderTile} from './tiles.js';
+import {SearchBridge} from './searchBridge.js';
+import {fullscreenColumns} from './geometry.js';
+
+export const METRICS = {
+    bubble: {tileWidth: 88, tileHeight: 96, size: 48, columns: 5, recent: 5},
+    fullscreen: {tileWidth: 128, tileHeight: 136, size: 64, columns: 0, recent: 6},
+};
+
+const shell = text => GLib.dgettext('gnome-shell', text);
+
+export const LauncherPanel = GObject.registerClass({
+    Signals: {'close-request': {}, 'launched': {}},
+}, class LauncherPanel extends St.BoxLayout {
+    _init(model, settings, mode) {
+        super._init({style_class: 'm3e-launcher-panel', orientation: Clutter.Orientation.VERTICAL, reactive: true,
+            accessible_name: _('Launcher'), accessible_role: Atk.Role.DIALOG});
+        this._model = model;
+        this._settings = settings;
+        this._metrics = METRICS[mode];
+        this._columns = this._metrics.columns || 6;
+        this._tiles = [];
+        this._folder = null;
+        this._searching = false;
+
+        this._entry = new Search.SearchEntry({
+            style_class: 'search-entry m3e-launcher-search',
+            hint_text: shell('Type to search'),
+            accessible_name: _('Search apps, files and more'),
+            track_hover: true, can_focus: true, x_expand: true,
+        });
+        this._text = this._entry.clutter_text;
+        this._text.connect('text-changed', () => this._onTextChanged());
+        this._text.connect('activate', () => this._searchView.activateDefault());
+        this._entry.connect('activate-new-instance', () => this._searchView.activateDefault());
+        this._text.connect('key-focus-in', () => this._searchView.highlightDefault(true));
+        this._text.connect('key-focus-out', () => this._searchView.highlightDefault(false));
+        this._clearIcon = new St.Icon({style_class: 'search-entry-icon', icon_name: 'edit-clear-symbolic'});
+        this._entry.set_primary_icon(new St.Icon({style_class: 'search-entry-icon', icon_name: 'edit-find-symbolic'}));
+        this._entry.connect('secondary-icon-clicked', () => this.resetSearch());
+        this.add_child(this._entry);
+
+        this._stack = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true,
+            style_class: 'm3e-launcher-stack'});
+        this._scroll = new St.ScrollView({style_class: 'm3e-launcher-scroll vfade', overlay_scrollbars: true,
+            hscrollbar_policy: St.PolicyType.NEVER, x_expand: true, y_expand: true});
+        this._content = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true,
+            style_class: 'm3e-launcher-content'});
+        this._scroll.set_child(this._content);
+        this._searchBridge = new SearchBridge();
+        this._searchView = this._searchBridge.view;
+        this._searchView.hide();
+        this._stack.add_child(this._scroll);
+        this._stack.add_child(this._searchView);
+        this.add_child(this._stack);
+        this.connect('key-press-event', (_a, event) => this._onKeyPress(event));
+        this.connect('destroy', () => this._searchBridge.destroy());
+    }
+
+    get entry() {
+        return this._entry;
+    }
+
+    get searchActive() {
+        return this._searching;
+    }
+
+    // Grid columns of the current width (full screen: as many as fit).
+    setWidth(width) {
+        const columns = this._metrics.columns || fullscreenColumns(width, this._metrics.tileWidth);
+        if (columns === this._columns)
+            return;
+        this._columns = columns;
+        if (this._entries)
+            this.rebuild();
+    }
+
+    // Rebuilds the tiles from the model. Called when the model changes and before the first open.
+    rebuild() {
+        this._entries = this._model.entries();
+        this._recent = this._settings.get_boolean('show-recent') ? this._model.recent(this._metrics.recent) : [];
+        this._showPage(this._folder ? this._entries.find(e => e.id === this._folder.id) : null);
+    }
+
+    _tile(app) {
+        const tile = new LauncherAppIcon(app, this._metrics);
+        tile.connect('launched', () => this.emit('launched'));
+        return tile;
+    }
+
+    _grid(items) {
+        const layout = new Clutter.GridLayout({row_homogeneous: true, column_homogeneous: true,
+            orientation: Clutter.Orientation.HORIZONTAL});
+        const grid = new St.Widget({layout_manager: layout, x_align: Clutter.ActorAlign.CENTER,
+            style_class: 'm3e-launcher-grid'});
+        items.forEach((tile, i) => layout.attach(tile, i % this._columns, Math.floor(i / this._columns), 1, 1));
+        return grid;
+    }
+
+    _showPage(folderEntry) {
+        this._content.destroy_all_children();
+        this._tiles = [];
+        this._folder = folderEntry;
+        if (folderEntry) {
+            this._showFolder(folderEntry);
+        } else {
+            if (this._recent.length > 0) {
+                this._content.add_child(new St.Label({text: _('Recent apps'), style_class: 'm3e-launcher-heading',
+                    x_align: Clutter.ActorAlign.START}));
+                const recent = this._recent.map(app => this._tile(app));
+                this._content.add_child(this._grid(recent));
+                this._content.add_child(new St.Label({text: _('All apps'), style_class: 'm3e-launcher-heading',
+                    x_align: Clutter.ActorAlign.START}));
+                this._tiles.push(...recent);
+            }
+            const tiles = this._entries.map(e => {
+                if (e.type === 'app')
+                    return this._tile(e.app);
+                const tile = new FolderTile(e, this._metrics);
+                tile.connect('opened', () => this._openFolder(e));
+                return tile;
+            });
+            this._content.add_child(this._grid(tiles));
+            this._tiles.push(...tiles);
+        }
+    }
+
+    _showFolder(entry) {
+        const header = new St.BoxLayout({style_class: 'm3e-launcher-folder-header', x_expand: true});
+        const back = new St.Button({style_class: 'icon-button m3e-launcher-back', can_focus: true,
+            accessible_name: _('Back to all apps'),
+            child: new St.Icon({icon_name: 'go-previous-symbolic', icon_size: 24})});
+        back.connect('clicked', () => this.closeFolder());
+        header.add_child(back);
+        header.add_child(new St.Label({text: entry.name, style_class: 'm3e-launcher-heading m3e-launcher-folder-name',
+            y_align: Clutter.ActorAlign.CENTER, x_expand: true}));
+        this._content.add_child(header);
+        const tiles = entry.apps.map(app => this._tile(app));
+        this._content.add_child(this._grid(tiles));
+        this._tiles = [back, ...tiles];
+        this._backButton = back;
+    }
+
+    _openFolder(entry) {
+        this._showPage(entry);
+        this._scrollTop();
+        this._tiles[1]?.grab_key_focus();
+    }
+
+    closeFolder() {
+        const id = this._folder?.id;
+        this._showPage(null);
+        this._scrollTop();
+        this._tiles.find(t => t.entry?.id === id)?.grab_key_focus();
+    }
+
+    get folderOpen() {
+        return this._folder !== null;
+    }
+
+    _scrollTop() {
+        this._scroll.vadjustment.value = 0;
+    }
+
+    // Back to the start state: no search, no folder, scrolled to the top, focus in the field.
+    reset() {
+        this._searchBridge.sync();
+        this.resetSearch();
+        if (this._folder)
+            this._showPage(null);
+        this._scrollTop();
+    }
+
+    resetSearch() {
+        this._entry.text = '';
+        this._text.set_cursor_visible(true);
+        this._text.set_selection(0, 0);
+    }
+
+    _onTextChanged() {
+        const text = this._entry.get_text().trim();
+        const terms = text === '' ? [] : text.split(/\s+/);
+        this._searchView.setTerms(terms);
+        const active = terms.length > 0;
+        this._entry.set_secondary_icon(active ? this._clearIcon : null);
+        if (active === this._searching)
+            return;
+        this._searching = active;
+        this._scroll.visible = !active;
+        this._searchView.visible = active;
+    }
+
+    // --- keyboard ---------------------------------------------------------------------------------------------------
+
+    _rtl() {
+        return this.get_text_direction() === Clutter.TextDirection.RTL;
+    }
+
+    _onKeyPress(event) {
+        const symbol = event.get_key_symbol();
+        if (symbol === Clutter.KEY_Escape) {
+            if (this._entry.text !== '')
+                this.resetSearch();
+            else if (this._folder)
+                this.closeFolder();
+            else
+                this.emit('close-request');
+            return Clutter.EVENT_STOP;
+        }
+        if (this._searching)
+            return this._searchKeys(symbol);
+        return this._gridKeys(symbol);
+    }
+
+    _searchKeys(symbol) {
+        const focus = global.stage.get_key_focus();
+        if (focus !== this._text)
+            return Clutter.EVENT_PROPAGATE;
+        const next = this._rtl() ? Clutter.KEY_Left : Clutter.KEY_Right;
+        if (symbol === Clutter.KEY_Tab || symbol === Clutter.KEY_Down) {
+            this._searchView.navigateFocus(symbol === Clutter.KEY_Tab ? St.DirectionType.TAB_FORWARD : St.DirectionType.DOWN);
+            return Clutter.EVENT_STOP;
+        }
+        if (symbol === next && this._text.cursor_position === -1) {
+            this._searchView.navigateFocus(this._rtl() ? St.DirectionType.LEFT : St.DirectionType.RIGHT);
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _gridKeys(symbol) {
+        const tiles = this._tiles;
+        const focus = global.stage.get_key_focus();
+        const inEntry = focus === this._text;
+        const from = tiles.find(t => t === focus || t.contains(focus)) ?? null;
+        if (!inEntry && !from)
+            return Clutter.EVENT_PROPAGATE;
+        const rtl = this._rtl();
+        let target = null;
+        if (inEntry) {
+            if (symbol !== Clutter.KEY_Down && symbol !== Clutter.KEY_Tab)
+                return Clutter.EVENT_PROPAGATE;
+            target = tiles[0];
+        } else {
+            switch (symbol) {
+            case Clutter.KEY_Down: target = this._vertical(from, 1) ?? from; break;
+            case Clutter.KEY_Page_Down: target = this._vertical(from, 3) ?? tiles[tiles.length - 1]; break;
+            case Clutter.KEY_Up:
+            case Clutter.KEY_Page_Up:
+                target = this._vertical(from, symbol === Clutter.KEY_Up ? -1 : -3);
+                if (!target) {
+                    this._text.grab_key_focus();
+                    return Clutter.EVENT_STOP;
+                }
+                break;
+            case Clutter.KEY_Left: target = this._sibling(from, rtl ? 1 : -1); break;
+            case Clutter.KEY_Right: target = this._sibling(from, rtl ? -1 : 1); break;
+            case Clutter.KEY_Tab: target = this._sibling(from, 1); break;
+            case Clutter.KEY_ISO_Left_Tab:
+                target = this._sibling(from, -1);
+                if (!target) {
+                    this._text.grab_key_focus();
+                    return Clutter.EVENT_STOP;
+                }
+                break;
+            case Clutter.KEY_Home: target = tiles[0]; break;
+            case Clutter.KEY_End: target = tiles[tiles.length - 1]; break;
+            default: return Clutter.EVENT_PROPAGATE;
+            }
+        }
+        target?.grab_key_focus();
+        if (target)
+            ensureVisible(this._scroll, target);
+        return Clutter.EVENT_STOP;
+    }
+
+    _sibling(from, step) {
+        const i = this._tiles.indexOf(from) + step;
+        return this._tiles[i] ?? null;
+    }
+
+    // The tile `rows` rows above (negative) or below `from`, nearest to its column; null above the first row.
+    _vertical(from, rows) {
+        const centre = a => {
+            const [x, y] = a.get_transformed_position();
+            return [x + a.width / 2, y + a.height / 2];
+        };
+        const [fx, fy] = centre(from);
+        const rowH = from.height || 1;
+        const sign = Math.sign(rows);
+        const rowsOf = new Map();
+        for (const t of this._tiles) {
+            const [cx, cy] = centre(t);
+            const dy = Math.round((cy - fy) / rowH);
+            if (dy === 0 || Math.sign(dy) !== sign)
+                continue;
+            const list = rowsOf.get(dy) ?? [];
+            list.push([Math.abs(cx - fx), t]);
+            rowsOf.set(dy, list);
+        }
+        const distances = [...rowsOf.keys()].sort((a, b) => Math.abs(a) - Math.abs(b));
+        if (distances.length === 0)
+            return null;
+        const row = distances[Math.min(Math.abs(rows), distances.length) - 1];
+        return rowsOf.get(row).sort((a, b) => a[0] - b[0])[0][1];
+    }
+
+    // Focus on the field (open, and typing from anywhere).
+    focusSearch() {
+        this._text.grab_key_focus();
+    }
+});
+
+function ensureVisible(scroll, actor) {
+    const adj = scroll.vadjustment;
+    const box = actor.get_allocation_box();
+    let y = box.y1;
+    for (let p = actor.get_parent(); p && p !== scroll.get_child(); p = p.get_parent())
+        y += p.get_allocation_box().y1;
+    const top = y, bottom = y + (box.y2 - box.y1);
+    if (top < adj.value)
+        adj.value = top - 8;
+    else if (bottom > adj.value + adj.page_size)
+        adj.value = bottom - adj.page_size + 8;
+}

@@ -11,8 +11,9 @@ Upstream history is kept; our work lives on the `m3e` branch.
   Dash to Dock and with a Dash to Panel install.
 * Zorin's "Windows icons" preset (the public `zorin-appearance-layouts-shell-core`) targets this schema; the ChromeOS
   preset is a Pro layout that is not published, so it is rebuilt here (`m3e-layout@ardoise.local/presets.js`).
-* Zorin Menu (launcher) only supports GNOME 46-48 and is not needed: the show-apps button of the taskbar opens the
-  Shell app grid, which is what the M3E desktop already uses for Super.
+* Zorin Menu (launcher) only supports GNOME 46-48 and is not used: without `m3e-launcher` the show-apps button of the
+  taskbar opens the Shell app grid (overview on its app page, via `Main.overview.show(APP_GRID)`), which is what the M3E
+  desktop uses for Super. With `m3e-launcher@ardoise.local` enabled the button opens the launcher instead (see below).
 
 ## Layout
 
@@ -50,3 +51,53 @@ Dash to Dock stays the dock and Zorin Taskbar stays disabled. The preset is `m3e
 private bus/dconf/runtime dir, dconf guard) with the installed Dash to Dock, m3e-extensions, m3e-motion (patched),
 barre-etat, three real client windows, and compares the first and last Pixel states (`bench/compare.py`: structure and
 pixels, clock excluded). Output: PNG captures, `layouts.json`, `round-trip.json`, `shell.log`.
+
+## Launcher (`m3e-launcher@ardoise.local`)
+
+ChromeOS-style app launcher, an extension of its own so the taskbar keeps one hook (`src/m3eLauncher.js`, `taskbar.js`
+`_onShowAppsButtonToggled`: with the extension enabled and the overview hidden the show-apps button opens/closes the
+launcher and mirrors its state; otherwise the stock grid). Nothing of the Shell is duplicated: tiles are the Shell's
+`AppDisplay.AppIcon` (menu, running dot), folders and their order come from `org.gnome.desktop.app-folders` and
+`app-picker-layout` (the 5 folders of install-app-folders.sh, hidden launchers already filtered by the app system),
+search is the Shell's `SearchResultsView` (apps, GNOME and remote providers; providers that extensions register with the
+overview's search controller, Google Hub's, are mirrored by proxies, see `searchBridge.js`), motion is the m3e-extensions
+spring engine (loaded from that extension, plain easing without it; reduced motion honoured by the engine).
+Launches go through `Shell.App.activate_full(-1, event time)`, which builds the launch context itself
+(`shell_global_create_app_launch_context`, what `global.create_app_launch_context` wraps), so the window takes the focus.
+
+Modes: `bubble` (clamshell: card above the launcher button, bottom-left, 5 columns, 48 px icons, closes on a click
+outside, Escape, a launch, another window taking the focus, the overview opening) and `fullscreen` (tablet: covers the
+work area, 64 px icons, up to 8 columns).
+
+### Launcher API (for the tablet agent and the rest of the shell)
+
+```js
+const ext = Main.extensionManager.lookup('m3e-launcher@ardoise.local');
+const launcher = ext?.state === 1 /* ACTIVE */ ? ext.stateObj.launcher : null;   // same object as ext.stateObj.open() etc.
+launcher.open({fullscreen, source, monitor, modal});  // all optional
+launcher.close();  launcher.toggle(options);
+launcher.isOpen;                // true while opening or open
+launcher.mode;                  // 'bubble' | 'fullscreen' (mode of the last open)
+launcher.fullscreenByDefault = true;   // tablet mode: open() and the Super key then open full screen
+launcher.registerAnchor(actor); // the launcher button (bubble origin, Super key placement); the taskbar does it
+launcher.superKey();            // true when the launcher took the key (ChromeOS layout = Zorin Taskbar active)
+launcher.connect('open-state-changed', (_l, open) => ...);
+```
+
+* `fullscreen`: default `fullscreenByDefault`; `source`: actor the bubble grows from (default: the anchor); `monitor`: index
+  (default: the source's, else primary); `modal: false` leaves pointer and keyboard to the rest of the shell (no grab: the
+  hotseat stays tappable, but the field then only gets keys if something gave it the focus).
+* The tablet agent owns the hotseat: this API only needs `fullscreenByDefault = true` when the tablet mode starts and
+  `false` when it ends. While open in modal mode a tap outside the work area (the hotseat) closes the launcher.
+* Super key: `super-grille` asks `launcher.superKey()` first (patch `integration/super-grille-launcher.patch`); in the Pixel
+  layout it returns false and Super still opens the Shell grid.
+* GSettings `org.gnome.shell.extensions.m3e-launcher`: `show-recent` (most used apps row), `super-key`.
+* Strings: gettext domain `m3e-launcher` (`m3e-launcher@ardoise.local/po`, `build-locale.sh`); the search hint is the
+  Shell's own translation.
+
+Theme: `integration/post-install-new/theme-material/shell/src-extensions/65-launcher.css` (new fragment, token based,
+copy it to post-install and run contract/build.py + material-sync).
+
+Bench: `bench/run-launcher.sh [DIR]` (scenario `launcher`: click, keyboard, search + launch, folder, light/dark, full
+screen, 15 open cycles, frames) builds a private copy of theme-material with the fragment, renders it with the live
+palette and plays everything in a nested Shell.

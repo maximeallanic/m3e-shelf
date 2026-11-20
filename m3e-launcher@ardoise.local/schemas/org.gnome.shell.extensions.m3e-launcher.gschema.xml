@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="m3e-launcher">
+  <schema id="org.gnome.shell.extensions.m3e-launcher" path="/org/gnome/shell/extensions/m3e-launcher/">
+    <key name="show-recent" type="b">
+      <default>true</default>
+      <summary>Show the recent apps row</summary>
+      <description>Shows the most used apps (the Shell's own usage ranking) above the app grid.</description>
+    </key>
+    <key name="super-key" type="b">
+      <default>true</default>
+      <summary>Super key opens the launcher in the ChromeOS layout</summary>
+      <description>In the ChromeOS layout (m3e-layout), the Super key toggles this launcher instead of the Shell app grid. The Pixel layout is not affected.</description>
+    </key>
+  </schema>
+</schemalist>

@@ -1,0 +1,10 @@
+{
+  "uuid": "m3e-launcher@ardoise.local",
+  "name": "M3E launcher",
+  "description": "ChromeOS-style app launcher (bubble in the clamshell layout, full screen in tablet mode) on the Shell app system, folders and search providers.",
+  "shell-version": ["51"],
+  "gettext-domain": "m3e-launcher",
+  "settings-schema": "org.gnome.shell.extensions.m3e-launcher",
+  "version": 1,
+  "session-modes": ["user"]
+}

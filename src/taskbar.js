@@ -36,6 +36,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js'
 import { EventEmitter } from 'resource:///org/gnome/shell/misc/signals.js'
 
 import * as AppIcons from './appIcons.js'
+import { getLauncher } from './m3eLauncher.js'
 import * as PanelManager from './panelManager.js'
 import * as PanelSettings from './panelSettings.js'
 import * as Pos from './panelPositions.js'
@@ -404,6 +405,7 @@ export const Taskbar = class extends EventEmitter {
       delete SearchController._onStageKeyPress
     }
 
+    this._unsyncM3eLauncher()
     this._timeoutsHandler.destroy()
     this.iconAnimator.destroy()
 
@@ -1312,6 +1314,18 @@ export const Taskbar = class extends EventEmitter {
   }
 
   _onShowAppsButtonToggled() {
+    // M3E launcher in place of the Shell app grid, when its extension is enabled. While the overview is shown the
+    // button only mirrors the overview's state (_syncShowAppsButtonToggled) and the stock code below applies.
+    let m3eLauncher = getLauncher()
+    if (m3eLauncher && !Main.overview.visible) {
+      this._syncM3eLauncher(m3eLauncher)
+      if (this.showAppsButton.checked && !m3eLauncher.isOpen)
+        m3eLauncher.open({ source: this.showAppsButton })
+      else if (!this.showAppsButton.checked && m3eLauncher.isOpen)
+        m3eLauncher.close()
+      return
+    }
+
     // Sync the status of the default appButtons. Only if the two statuses are
     // different, that means the user interacted with the extension provided
     // application button, cutomize the behaviour. Otherwise the shell has changed the
@@ -1372,6 +1386,22 @@ export const Taskbar = class extends EventEmitter {
         this.forcedOverview = false
       }
     }
+  }
+
+  // Keeps the button's pressed state and the launcher's anchor in line with the launcher (closed by Escape, Super...).
+  _syncM3eLauncher(launcher) {
+    if (this._m3eLauncher === launcher) return
+    this._unsyncM3eLauncher()
+    this._m3eLauncher = launcher
+    launcher.registerAnchor(this.showAppsButton)
+    this._m3eLauncherId = launcher.connect('open-state-changed', (_l, open) => {
+      if (this.showAppsButton.checked !== open) this.showAppsButton.checked = open
+    })
+  }
+
+  _unsyncM3eLauncher() {
+    if (this._m3eLauncher) this._m3eLauncher.disconnect(this._m3eLauncherId)
+    this._m3eLauncher = null
   }
 
   _syncShowAppsButtonToggled() {
