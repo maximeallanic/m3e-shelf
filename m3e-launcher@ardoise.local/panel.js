@@ -44,6 +44,7 @@ export const LauncherPanel = GObject.registerClass({
             track_hover: true, can_focus: true, x_expand: true,
         });
         this._text = this._entry.clutter_text;
+        this._entry.add_accessible_state(Atk.StateType.MANAGES_DESCENDANTS);
         this._text.connect('text-changed', () => this._onTextChanged());
         this._text.connect('activate', () => this._searchView.activateDefault());
         this._entry.connect('activate-new-instance', () => this._searchView.activateDefault());
@@ -284,17 +285,34 @@ export const LauncherPanel = GObject.registerClass({
         if (tiles.length === 0 || index === null || index === undefined)
             return null;
         const next = Math.max(0, Math.min(tiles.length - 1, index));
-        this._tiles[this._index]?.remove_style_pseudo_class('selected');
+        this._setSelected(this._tiles[this._index], false);
         this._index = next;
         const tile = tiles[next];
-        tile.add_style_pseudo_class('selected');
+        this._setSelected(tile, true);
         ensureVisible(this._scroll, tile);
         return tile;
     }
 
     _clearSelection() {
-        this._tiles[this._index]?.remove_style_pseudo_class('selected');
+        this._setSelected(this._tiles[this._index], false);
         this._index = -1;
+    }
+
+    // The selection is drawn (:selected) and exposed to assistive technology. The field keeps the key focus, so the
+    // selected tile cannot be announced as the focused object: it carries the SELECTED state, and the field, which
+    // manages the tiles as its descendants, reports it as its active descendant (the ARIA activedescendant pattern,
+    // ATK 'active-descendant-changed' bridged to AT-SPI).
+    _setSelected(tile, selected) {
+        if (!tile)
+            return;
+        if (selected) {
+            tile.add_style_pseudo_class('selected');
+            tile.add_accessible_state(Atk.StateType.SELECTED);
+            this._entry.get_accessible().emit('active-descendant-changed', tile.get_accessible());
+        } else {
+            tile.remove_style_pseudo_class('selected');
+            tile.remove_accessible_state(Atk.StateType.SELECTED);
+        }
     }
 
     // Index of the tile `rows` rows above (negative) or below the selection, nearest to its column; the first
