@@ -1104,7 +1104,10 @@ export const TaskbarAppIcon = GObject.registerClass(
     }
 
     _getRunningIndicatorSize() {
-      return DOT_SIZE * Utils.getScaleFactor()
+      // M3E: the height of the running dot (CSS `height` of .app-well-app-running-dot) is the thickness of the
+      // indicator; DOT_SIZE when the theme gives none.
+      const height = this._dot.get_theme_node().get_height()
+      return height > 0 ? height : DOT_SIZE * Utils.getScaleFactor()
     }
 
     _getRunningIndicatorColor(isFocused) {
@@ -1241,11 +1244,20 @@ export const TaskbarAppIcon = GObject.registerClass(
 
         switch (type) {
           // Using the code from Ciliora Round style in pull request https://github.com/home-sweet-gnome/dash-to-panel/pull/1720 
-          case DOT_STYLE.CILIORA:
+          case DOT_STYLE.CILIORA: {
             spacing = size
             radius = size / 2
-            length = areaSize - size * (n - 1) - spacing * (n - 1)
-            translate = () => cr.translate(startX, startY)
+            // M3E: the CSS `width` of .app-well-app-running-dot caps the pill of a single window and centres it
+            // (ChromeOS shelf: a short pill under the foreground application), the whole width when unset.
+            const pillWidth = this._dot.get_theme_node().get_width()
+            const full = n <= 1 && pillWidth > 0 ? Math.min(areaSize, pillWidth) : areaSize
+            const shift = (areaSize - full) / 2
+            length = full - size * (n - 1) - spacing * (n - 1)
+            translate = () =>
+              cr.translate(
+                startX + (isHorizontalDots ? shift : 0),
+                startY + (isHorizontalDots ? 0 : shift),
+              )
             preDraw = () => {
               cr.newSubPath()
               cr.arc.apply(
@@ -1269,6 +1281,7 @@ export const TaskbarAppIcon = GObject.registerClass(
               )
             }
             break
+          }
           case DOT_STYLE.DOTS: {
             radius = size / 2
 
