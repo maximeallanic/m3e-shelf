@@ -44,6 +44,16 @@ Dash to Dock stays the dock and Zorin Taskbar stays disabled. The preset is `m3e
   (`box.get_parent() is null`) and left a 48 px dark strip at the top of the screen. The patch makes the layer follow
   `panelBox` to its new parent and guards the detached state and the re-entrancy of `remove_child`.
 
+* `integration/tablet-mode-transition-shelf.patch` (`transition.js` of tablet-mode): on the ChromeOS layout the top bar's
+  FLIP and capture clip are skipped (the bar is at the bottom; its morph is the hotseat's, `docs/tablette.md`).
+* `integration/ombres-detached-panelbox.patch` (`ombres/extension.js`): `_place()` threw while the shelf moves panelBox.
+
+## Tablet mode (hotseat)
+
+`m3e-layout` turns the shelf into the ChromeOS hotseat while tablet mode is on, morphs it with M3E springs and plays the
+layout switch under m3e-motion's screen hold: see `docs/tablette.md`. `m3e-layout@ardoise.local/m3e/` is generated
+(`make m3e-layout-motion`), not versioned.
+
 ## Bench
 
 `bench/run.sh [DIR]` plays Pixel -> ChromeOS -> Pixel in a nested headless Shell (post-install `bench/lib/nested.sh`:
