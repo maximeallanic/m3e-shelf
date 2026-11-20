@@ -471,9 +471,16 @@ export const Panel = GObject.registerClass(
       let { name: systemMenuName } = Utils.getSystemMenuInfo()
 
       if (!this.isStandalone) {
-        ;['vertical', 'horizontal', 'zorintaskbarMainPanel'].forEach((c) =>
-          this.panel.remove_style_class_name(c),
-        )
+        // M3E: also drop the position class set by _setPanelPosition, which otherwise outlives the extension on the
+        // stock panel (found by the m3e-shelf layout round trip).
+        ;[
+          'vertical',
+          'horizontal',
+          'zorintaskbarMainPanel',
+          ...Object.keys(St.Side).map(
+            (p) => 'zorintaskbar' + p.charAt(0) + p.slice(1).toLowerCase(),
+          ),
+        ].forEach((c) => this.panel.remove_style_class_name(c))
 
         if (!Main.sessionMode.isLocked) {
           ;['activities', systemMenuName, 'dateMenu'].forEach((b) => {
