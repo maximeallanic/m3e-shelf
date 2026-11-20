@@ -1,0 +1,9 @@
+{
+  "uuid": "m3e-layout@ardoise.local",
+  "name": "M3E layout switch",
+  "description": "Selects the desktop layout: the Pixel layout (top bar + Dash to Dock, default) or the ChromeOS layout (Zorin Taskbar shelf).",
+  "shell-version": ["51"],
+  "version": 1,
+  "settings-schema": "org.gnome.shell.extensions.m3e-layout",
+  "session-modes": ["user"]
+}

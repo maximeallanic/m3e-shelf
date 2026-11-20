@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.m3e-layout" path="/org/gnome/shell/extensions/m3e-layout/">
+    <key type="s" name="layout">
+      <choices>
+        <choice value="pixel"/>
+        <choice value="chromeos"/>
+      </choices>
+      <default>'pixel'</default>
+      <summary>Desktop layout</summary>
+      <description>pixel: top bar and Dash to Dock (default). chromeos: bottom shelf of Zorin Taskbar (launcher on the left, centred apps, status area on the right).</description>
+    </key>
+  </schema>
+</schemalist>
