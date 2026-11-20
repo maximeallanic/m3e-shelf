@@ -6,3 +6,5 @@ zorin-taskbar@zorinos.com*.zip
 po/zorin-taskbar.pot
 ui/*.ui.h
 node_modules/
+
+m3e-layout@ardoise.local/m3e/

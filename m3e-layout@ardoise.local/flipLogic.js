@@ -1,0 +1,38 @@
+// Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+//
+// Pure rules of the shelf <-> hotseat morph (FLIP: First, Last, Invert, Play). No GNOME import, unit-tested
+// (tests/flipLogic.test.js). Rects are {x, y, width, height} in stage pixels, taken from get_transformed_extents.
+
+const centre = (start, size) => start + size / 2;
+const ratio = (before, after) => (after === 0 ? 1 : before / after);
+
+// The transform (pivot at the centre) that shows an actor laid out at `after` where `before` was. `shift` is the
+// translation already carried by an ancestor (the shelf's own slide): it is not repeated on the actor.
+export function flipTransform(before, after, shift = {x: 0, y: 0}) {
+    return {
+        scale_x: ratio(before.width, after.width),
+        scale_y: ratio(before.height, after.height),
+        translation_x: centre(before.x, before.width) - centre(after.x, after.width) - shift.x,
+        translation_y: centre(before.y, before.height) - centre(after.y, after.height) - shift.y,
+    };
+}
+
+// The slide of the shelf that keeps its edge facing the screen centre where it was: a shelf anchored at the bottom
+// of the screen grows by getting its bottom edge up, so it starts `after.height - before.height` lower, its top
+// edge on the old one, and its visible part is the old shelf's. Its background, shadow and blur follow panelBox's
+// translation by themselves.
+export function growSlide(before, after) {
+    return {x: before.x - after.x, y: before.y - after.y};
+}
+
+// Whether a rect change is worth a spring (sub-pixel rounding of a relayout is not).
+export function moved(before, after, epsilon = 0.5) {
+    return ['x', 'y', 'width', 'height'].some(k => Math.abs(before[k] - after[k]) > epsilon);
+}
+
+// The part of the screen the live shelf must show through the capture of m3e-motion's screen hold: the band of the
+// monitor the shelf may occupy before or after the morph (the taller of the two, from the screen's edge).
+export function bandHeight(before, after, monitor) {
+    const bottom = monitor.y + monitor.height;
+    return Math.ceil(Math.max(bottom - Math.min(before.y, after.y), 0));
+}
