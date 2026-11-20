@@ -16,6 +16,7 @@ import {animate, loadEngine} from './motion.js';
 
 const SHELF = 'zorin-taskbar@zorinos.com';
 const EXTENSION_ENABLED = 1; // ExtensionState.ACTIVE
+const TABLET_CLASS = 'm3e-tablet';
 const MARGIN = 8;
 const BUBBLE_HEIGHT = 640;
 const BUBBLE_PAD = 48;      // panel padding both sides + scrollbar room
@@ -42,6 +43,9 @@ export class Launcher extends EventEmitter {
         this._root.connect('key-press-event', (_a, event) =>
             event.get_key_symbol() === Clutter.KEY_Escape ? (this.close(), Clutter.EVENT_STOP) : Clutter.EVENT_PROPAGATE);
         Main.uiGroup.add_child(this._root);
+        // Tablet mode (m3e-layout's hotseat marks the UI group with this class): the launcher opens full screen.
+        Main.layoutManager.uiGroup.connectObject('notify::style-class', () => this._syncTablet(), this);
+        this._syncTablet();
         this._unwatch = this._model.watch(() => this._invalidate());
         loadEngine().catch(e => console.warn(`m3e-launcher: ${e.message}`));
         // Prebuilt once the session is idle, so the first open does not pay for the tiles.
@@ -52,7 +56,15 @@ export class Launcher extends EventEmitter {
         });
     }
 
+    // fullscreenByDefault follows the tablet state; an open bubble is not morphed, the next open uses the new mode.
+    _syncTablet() {
+        this.fullscreenByDefault = Main.layoutManager.uiGroup.has_style_class_name(TABLET_CLASS);
+        if (this.isOpen && (this.fullscreenByDefault ? 'fullscreen' : 'bubble') !== this._mode)
+            this.close();
+    }
+
     destroy() {
+        Main.layoutManager.uiGroup.disconnectObject(this);
         if (this._warmId)
             GLib.source_remove(this._warmId);
         this._cancelRebuild();
