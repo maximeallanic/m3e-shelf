@@ -48,22 +48,22 @@ Needs the installed extensions (read only) and post-install's repository. Wraps 
 
 ## Measurements (nested Shell, 1920x1080, software rendering, no vsync)
 
-`docs/captures/tablette/tablet.json`; run 2026-11-20. Frame cost = update + paint on the CPU side; the nested Shell has no
+`docs/captures/tablette/tablet.json`; run 2026-11-20 (third run, after the struts fix). Frame cost = update + paint on the CPU side; the nested Shell has no
 vsync, so the "dropped" count (intervals longer than 1.5 x 16.7 ms) measures the host's load and software rendering, not
 a 60 Hz display: only the cost columns carry over to the real machine.
 
 | transition | frames | cost p50 | p95 | max | longest gap | "dropped" |
 |---|---|---|---|---|---|---|
-| layout pixel -> chromeos | 20 | 2.97 ms | 9.56 ms | 9.56 ms | 110 ms | 15 |
-| layout chromeos -> pixel | 32 | 0.70 ms | 3.63 ms | 5.88 ms | 192 ms | 17 |
-| tablet mode on (shelf -> hotseat) | 60 | 0.50 ms | 16.35 ms | 36.16 ms | 157 ms | 29 |
-| tablet mode off (hotseat -> shelf) | 56 | 1.49 ms | 5.28 ms | 15.22 ms | 141 ms | 9 |
+| layout pixel -> chromeos | 19 | 2.97 ms | 8.03 ms | 8.03 ms | 126 ms | 15 |
+| layout chromeos -> pixel | 33 | 0.73 ms | 4.01 ms | 7.37 ms | 192 ms | 18 |
+| tablet mode on (shelf -> hotseat) | 56 | 1.13 ms | 16.03 ms | 34.16 ms | 145 ms | 21 |
+| tablet mode off (hotseat -> shelf) | 56 | 1.37 ms | 5.15 ms | 13.60 ms | 139 ms | 9 |
 
 Checks in the same file: no leftover transform/opacity on the shelf's elements after on, after off, with animations off,
-and at the end; the shelf's keys (`panel-sizes`, `intellihide`, `panel-element-positions`) identical before, after off and
+and at the end; the work area back to 1032 px high after the hotseat leaves (the layout manager's struts are asked again once the slide is at rest); the shelf's keys (`panel-sizes`, `intellihide`, `panel-element-positions`) identical before, after off and
 at the end; swipe from the bottom edge (touchscreen) pulls the hidden hotseat up under the finger (translation 72 -> 1 px
 during the drag), a short swipe reveals and holds it then it hides again, a long swipe opens the overview with the
-hotseat shown. Max cost 36 ms on tablet on is the frame that builds the new layout (taskbar relayout + stylesheet
+hotseat shown. Max cost 34 ms on tablet on is the frame that builds the new layout (taskbar relayout + stylesheet
 change under the capture): to be looked at on the device.
 
 Captures: `tablet-{on,off}-{1-start,2-mid,3-end}.png`, `layout-{pixel-to-chromeos,chromeos-to-pixel}-{1-start,2-mid,3-end}.png`
