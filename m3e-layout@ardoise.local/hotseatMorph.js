@@ -86,9 +86,11 @@ export class Morph {
         };
         // panelBox's translation is also driven by intellihide (hide / reveal), which takes it over without ending this
         // animation: not counted, the run does not wait for it.
+        // The layout manager computes the struts from where panelBox is painted: asked again once it is at rest (a strut
+        // computed while it slid is wrong, and nothing else asks again when intellihide is off).
         const slide = (from, to, spring) => {
             box.translation_y = from;
-            animer(box, {translation_y: to}, {ressort: spring});
+            animer(box, {translation_y: to}, {ressort: spring, fin: () => Main.layoutManager._queueUpdateRegions()});
         };
         // panelBox: a hidden hotseat that gives way to the shelf slides in; a shelf that grows takes its extra height as a
         // slide up. Both end where intellihide wants it: at 0 when shown.
