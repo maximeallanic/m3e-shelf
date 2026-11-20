@@ -19,3 +19,34 @@ Upstream history is kept; our work lives on the `m3e` branch.
 * `src/`, `ui/`, `schemas/`, `po/`: the taskbar (upstream, minimal edits, headers kept).
 * `m3e-layout@ardoise.local/`: layout switch (key `layout` = `pixel` | `chromeos`) and the ChromeOS preset.
 * `bench/`: nested-Shell bench (`bench/run.sh`), driven through post-install's `bench/lib/nested.sh`.
+
+## Choosing the layout
+
+One key: `org.gnome.shell.extensions.m3e-layout layout` = `pixel` (default) | `chromeos`.
+
+    gsettings set org.gnome.shell.extensions.m3e-layout layout chromeos   # shelf
+    gsettings set org.gnome.shell.extensions.m3e-layout layout pixel      # top bar + Dash to Dock
+
+`m3e-layout` writes the ChromeOS preset into the taskbar's own schema, then goes through the extension manager:
+`chromeos` = disable Dash to Dock, enable Zorin Taskbar; `pixel` = the reverse. The state therefore survives a session
+restart in `enabled-extensions` and every extension runs its own `disable()`. With the default key nothing changes:
+Dash to Dock stays the dock and Zorin Taskbar stays disabled. The preset is `m3e-layout@ardoise.local/presets.js`.
+
+## What was changed in the taskbar
+
+* `src/panel.js`: `disable()` also removes the position class (`zorintaskbarBottom`...) it added to the stock panel; before,
+  the class outlived the extension on `Main.panel` (found by the round-trip bench).
+
+## Integration patches for post-install (not applied here)
+
+* `integration/m3e-motion-panel-background.patch` (`composants/panel-background.js` of m3e-motion): the bar background layer
+  is bound to `Layout.panelBox`; Zorin Taskbar moves `panelBox` into its own container, which made `place()` throw
+  (`box.get_parent() is null`) and left a 48 px dark strip at the top of the screen. The patch makes the layer follow
+  `panelBox` to its new parent and guards the detached state and the re-entrancy of `remove_child`.
+
+## Bench
+
+`bench/run.sh [DIR]` plays Pixel -> ChromeOS -> Pixel in a nested headless Shell (post-install `bench/lib/nested.sh`:
+private bus/dconf/runtime dir, dconf guard) with the installed Dash to Dock, m3e-extensions, m3e-motion (patched),
+barre-etat, three real client windows, and compares the first and last Pixel states (`bench/compare.py`: structure and
+pixels, clock excluded). Output: PNG captures, `layouts.json`, `round-trip.json`, `shell.log`.
