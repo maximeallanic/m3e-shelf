@@ -48,7 +48,7 @@ export const FolderTile = GObject.registerClass({
             style_class: 'overview-tile m3e-launcher-tile app-folder',
             can_focus: true,
             reactive: true,
-            button_mask: St.ButtonMask.ONE | St.ButtonMask.TWO,
+            button_mask: St.ButtonMask.PRIMARY | St.ButtonMask.MIDDLE,
             accessible_name: entry.name,
             width: tileWidth,
             height: tileHeight,

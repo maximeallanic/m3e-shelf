@@ -33,6 +33,7 @@ export const LauncherPanel = GObject.registerClass({
         this._metrics = METRICS[mode];
         this._columns = this._metrics.columns || 6;
         this._tiles = [];
+        this._index = -1;
         this._folder = null;
         this._searching = false;
 
@@ -58,7 +59,7 @@ export const LauncherPanel = GObject.registerClass({
         this._scroll = new St.ScrollView({style_class: 'm3e-launcher-scroll vfade', overlay_scrollbars: true,
             hscrollbar_policy: St.PolicyType.NEVER, x_expand: true, y_expand: true});
         this._content = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true,
-            style_class: 'm3e-launcher-content'});
+            x_align: Clutter.ActorAlign.CENTER, style_class: 'm3e-launcher-content'});
         this._scroll.set_child(this._content);
         this._searchBridge = new SearchBridge();
         this._searchView = this._searchBridge.view;
@@ -66,6 +67,7 @@ export const LauncherPanel = GObject.registerClass({
         this._stack.add_child(this._scroll);
         this._stack.add_child(this._searchView);
         this.add_child(this._stack);
+        this._installKeys();
         this.connect('key-press-event', (_a, event) => this._onKeyPress(event));
         this.connect('destroy', () => this._searchBridge.destroy());
     }
@@ -104,14 +106,16 @@ export const LauncherPanel = GObject.registerClass({
     _grid(items) {
         const layout = new Clutter.GridLayout({row_homogeneous: true, column_homogeneous: true,
             orientation: Clutter.Orientation.HORIZONTAL});
-        const grid = new St.Widget({layout_manager: layout, x_align: Clutter.ActorAlign.CENTER,
-            style_class: 'm3e-launcher-grid'});
+        const grid = new St.Widget({layout_manager: layout, x_align: Clutter.ActorAlign.START,
+            style_class: 'icon-grid m3e-launcher-grid'});
         items.forEach((tile, i) => layout.attach(tile, i % this._columns, Math.floor(i / this._columns), 1, 1));
         return grid;
     }
 
     _showPage(folderEntry) {
         this._content.destroy_all_children();
+        // One column of exactly `columns` tiles, centred: headings, the header of a folder and the grids share its edges.
+        this._content.set_width(this._columns * this._metrics.tileWidth);
         this._tiles = [];
         this._folder = folderEntry;
         if (folderEntry) {
@@ -157,14 +161,14 @@ export const LauncherPanel = GObject.registerClass({
     _openFolder(entry) {
         this._showPage(entry);
         this._scrollTop();
-        this._tiles[1]?.grab_key_focus();
+        this._select(1);
     }
 
     closeFolder() {
         const id = this._folder?.id;
         this._showPage(null);
         this._scrollTop();
-        this._tiles.find(t => t.entry?.id === id)?.grab_key_focus();
+        this._select(this._tiles.findIndex(t => t.entry?.id === id));
     }
 
     get folderOpen() {
@@ -195,6 +199,8 @@ export const LauncherPanel = GObject.registerClass({
         const terms = text === '' ? [] : text.split(/\s+/);
         this._searchView.setTerms(terms);
         const active = terms.length > 0;
+        if (active)
+            this._clearSelection();
         this._entry.set_secondary_icon(active ? this._clearIcon : null);
         if (active === this._searching)
             return;
@@ -204,31 +210,62 @@ export const LauncherPanel = GObject.registerClass({
     }
 
     // --- keyboard ---------------------------------------------------------------------------------------------------
+    // ChromeOS model: the search field keeps the key focus the whole time (typing, input methods and find-as-you-type
+    // work from the first key, in any script) and the arrow keys move a selection over the tiles; Enter launches it.
+    // While a search is active the keys go to the Shell's results view, like the overview.
 
     _rtl() {
         return this.get_text_direction() === Clutter.TextDirection.RTL;
     }
 
+    _installKeys() {
+        const controller = new Clutter.KeyController();
+        controller.connect('key-press', () => this._onFieldKey(controller.get_key()[1]));
+        this._entry.add_action_full('m3e-launcher-keys', Clutter.EventPhase.CAPTURE, controller);
+    }
+
     _onKeyPress(event) {
-        const symbol = event.get_key_symbol();
-        if (symbol === Clutter.KEY_Escape) {
-            if (this._entry.text !== '')
-                this.resetSearch();
-            else if (this._folder)
-                this.closeFolder();
-            else
-                this.emit('close-request');
-            return Clutter.EVENT_STOP;
-        }
+        // Escape from anywhere in the panel (results focused, a menu closed...).
+        if (event.get_key_symbol() !== Clutter.KEY_Escape)
+            return Clutter.EVENT_PROPAGATE;
+        if (this._entry.text !== '')
+            this.resetSearch();
+        else if (this._folder)
+            this.closeFolder();
+        else
+            this.emit('close-request');
+        return Clutter.EVENT_STOP;
+    }
+
+    _onFieldKey(symbol) {
         if (this._searching)
             return this._searchKeys(symbol);
-        return this._gridKeys(symbol);
+        const tiles = this._tiles;
+        const rtl = this._rtl();
+        switch (symbol) {
+        case Clutter.KEY_Down: this._select(this._vertical(1)); break;
+        case Clutter.KEY_Up: this._select(this._vertical(-1)); break;
+        case Clutter.KEY_Page_Down: this._select(this._vertical(3) ?? tiles.length - 1); break;
+        case Clutter.KEY_Page_Up: this._select(this._vertical(-3) ?? 0); break;
+        case Clutter.KEY_Left: this._select(this._index + (rtl ? 1 : -1)); break;
+        case Clutter.KEY_Right: this._select(this._index + (rtl ? -1 : 1)); break;
+        case Clutter.KEY_Tab: this._select(this._index + 1); break;
+        case Clutter.KEY_ISO_Left_Tab: this._select(this._index - 1); break;
+        case Clutter.KEY_Home: this._select(0); break;
+        case Clutter.KEY_End: this._select(tiles.length - 1); break;
+        case Clutter.KEY_Return:
+        case Clutter.KEY_KP_Enter:
+            if (this._index < 0)
+                return Clutter.EVENT_PROPAGATE;
+            tiles[this._index].emit('clicked', 0);
+            return Clutter.EVENT_STOP;
+        default:
+            return Clutter.EVENT_PROPAGATE;
+        }
+        return Clutter.EVENT_STOP;
     }
 
     _searchKeys(symbol) {
-        const focus = global.stage.get_key_focus();
-        if (focus !== this._text)
-            return Clutter.EVENT_PROPAGATE;
         const next = this._rtl() ? Clutter.KEY_Left : Clutter.KEY_Right;
         if (symbol === Clutter.KEY_Tab || symbol === Clutter.KEY_Down) {
             this._searchView.navigateFocus(symbol === Clutter.KEY_Tab ? St.DirectionType.TAB_FORWARD : St.DirectionType.DOWN);
@@ -241,59 +278,31 @@ export const LauncherPanel = GObject.registerClass({
         return Clutter.EVENT_PROPAGATE;
     }
 
-    _gridKeys(symbol) {
+    // Moves the selection to tile `index` (clamped; null/undefined keeps it). Returns the selected tile.
+    _select(index) {
         const tiles = this._tiles;
-        const focus = global.stage.get_key_focus();
-        const inEntry = focus === this._text;
-        const from = tiles.find(t => t === focus || t.contains(focus)) ?? null;
-        if (!inEntry && !from)
-            return Clutter.EVENT_PROPAGATE;
-        const rtl = this._rtl();
-        let target = null;
-        if (inEntry) {
-            if (symbol !== Clutter.KEY_Down && symbol !== Clutter.KEY_Tab)
-                return Clutter.EVENT_PROPAGATE;
-            target = tiles[0];
-        } else {
-            switch (symbol) {
-            case Clutter.KEY_Down: target = this._vertical(from, 1) ?? from; break;
-            case Clutter.KEY_Page_Down: target = this._vertical(from, 3) ?? tiles[tiles.length - 1]; break;
-            case Clutter.KEY_Up:
-            case Clutter.KEY_Page_Up:
-                target = this._vertical(from, symbol === Clutter.KEY_Up ? -1 : -3);
-                if (!target) {
-                    this._text.grab_key_focus();
-                    return Clutter.EVENT_STOP;
-                }
-                break;
-            case Clutter.KEY_Left: target = this._sibling(from, rtl ? 1 : -1); break;
-            case Clutter.KEY_Right: target = this._sibling(from, rtl ? -1 : 1); break;
-            case Clutter.KEY_Tab: target = this._sibling(from, 1); break;
-            case Clutter.KEY_ISO_Left_Tab:
-                target = this._sibling(from, -1);
-                if (!target) {
-                    this._text.grab_key_focus();
-                    return Clutter.EVENT_STOP;
-                }
-                break;
-            case Clutter.KEY_Home: target = tiles[0]; break;
-            case Clutter.KEY_End: target = tiles[tiles.length - 1]; break;
-            default: return Clutter.EVENT_PROPAGATE;
-            }
-        }
-        target?.grab_key_focus();
-        if (target)
-            ensureVisible(this._scroll, target);
-        return Clutter.EVENT_STOP;
+        if (tiles.length === 0 || index === null || index === undefined)
+            return null;
+        const next = Math.max(0, Math.min(tiles.length - 1, index));
+        this._tiles[this._index]?.remove_style_pseudo_class('selected');
+        this._index = next;
+        const tile = tiles[next];
+        tile.add_style_pseudo_class('selected');
+        ensureVisible(this._scroll, tile);
+        return tile;
     }
 
-    _sibling(from, step) {
-        const i = this._tiles.indexOf(from) + step;
-        return this._tiles[i] ?? null;
+    _clearSelection() {
+        this._tiles[this._index]?.remove_style_pseudo_class('selected');
+        this._index = -1;
     }
 
-    // The tile `rows` rows above (negative) or below `from`, nearest to its column; null above the first row.
-    _vertical(from, rows) {
+    // Index of the tile `rows` rows above (negative) or below the selection, nearest to its column; the first
+    // selection of an arrow key lands on the first tile. null when there is no row that way.
+    _vertical(rows) {
+        if (this._index < 0)
+            return 0;
+        const from = this._tiles[this._index];
         const centre = a => {
             const [x, y] = a.get_transformed_position();
             return [x + a.width / 2, y + a.height / 2];
@@ -302,15 +311,15 @@ export const LauncherPanel = GObject.registerClass({
         const rowH = from.height || 1;
         const sign = Math.sign(rows);
         const rowsOf = new Map();
-        for (const t of this._tiles) {
+        this._tiles.forEach((t, i) => {
             const [cx, cy] = centre(t);
             const dy = Math.round((cy - fy) / rowH);
             if (dy === 0 || Math.sign(dy) !== sign)
-                continue;
+                return;
             const list = rowsOf.get(dy) ?? [];
-            list.push([Math.abs(cx - fx), t]);
+            list.push([Math.abs(cx - fx), i]);
             rowsOf.set(dy, list);
-        }
+        });
         const distances = [...rowsOf.keys()].sort((a, b) => Math.abs(a) - Math.abs(b));
         if (distances.length === 0)
             return null;
@@ -318,7 +327,7 @@ export const LauncherPanel = GObject.registerClass({
         return rowsOf.get(row).sort((a, b) => a[0] - b[0])[0][1];
     }
 
-    // Focus on the field (open, and typing from anywhere).
+    // Focus on the field (open).
     focusSearch() {
         this._text.grab_key_focus();
     }

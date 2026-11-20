@@ -89,14 +89,16 @@ launcher.connect('open-state-changed', (_l, open) => ...);
   hotseat stays tappable, but the field then only gets keys if something gave it the focus).
 * The tablet agent owns the hotseat: this API only needs `fullscreenByDefault = true` when the tablet mode starts and
   `false` when it ends. While open in modal mode a tap outside the work area (the hotseat) closes the launcher.
-* Super key: `super-grille` asks `launcher.superKey()` first (patch `integration/super-grille-launcher.patch`); in the Pixel
+* Super key: `super-grille` asks `launcher.superKey()` first (patch `integration/launcher-post-install.patch`); in the Pixel
   layout it returns false and Super still opens the Shell grid.
 * GSettings `org.gnome.shell.extensions.m3e-launcher`: `show-recent` (most used apps row), `super-key`.
 * Strings: gettext domain `m3e-launcher` (`m3e-launcher@ardoise.local/po`, `build-locale.sh`); the search hint is the
   Shell's own translation.
 
-Theme: `integration/post-install-new/theme-material/shell/src-extensions/65-launcher.css` (new fragment, token based,
-copy it to post-install and run contract/build.py + material-sync).
+Theme: `integration/post-install-new/theme-material/shell/src-extensions/65-launcher.css` (new fragment, token based; the
+bench reads it from there). `integration/launcher-post-install.patch` (`patch -p1` from post-install) adds the fragment to
+theme-material, its lint budget entry (12 `visual:` declarations) and the super-grille change; then run contract/build.py and
+material-sync. Without the fragment the launcher still works, unstyled (stock colours).
 
 Bench: `bench/run-launcher.sh [DIR]` (scenario `launcher`: click, keyboard, search + launch, folder, light/dark, full
 screen, 15 open cycles, frames) builds a private copy of theme-material with the fragment, renders it with the live

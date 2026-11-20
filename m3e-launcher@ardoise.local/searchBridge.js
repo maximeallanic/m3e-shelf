@@ -7,6 +7,7 @@
 // mirrored provider is therefore a Proxy that forwards every call to the real provider but keeps its own `display`
 // and `searchInProgress`. The list of the Shell's providers is read when the launcher opens (sync()), from the
 // controller's private `_searchResults._providers` (no public accessor in Shell 51).
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Search from 'resource:///org/gnome/shell/ui/search.js';
 
@@ -34,6 +35,15 @@ function mirror(provider) {
 export class SearchBridge {
     constructor() {
         this.view = new Search.SearchResultsView();
+        // The results view sizes its grids from the width it is given. Left to its default (automatic) horizontal
+        // scrolling, the view is as wide as its content: one tile, which GridSearchResults counts as zero columns
+        // (columnsForWidth) and then shows no result. NEVER makes the content as wide as the launcher. The scroll view
+        // is the view's first child (search.js SearchResultsView._init), with no public accessor.
+        const scroll = this.view.get_first_child();
+        if (scroll instanceof St.ScrollView)
+            scroll.hscrollbar_policy = St.PolicyType.NEVER;
+        else
+            console.warn('m3e-launcher: search results scroll view not found, results may not show');
         this._mirrors = new Map(); // real provider -> mirror registered in this.view
     }
 

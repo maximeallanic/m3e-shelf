@@ -212,6 +212,7 @@ export class Launcher extends EventEmitter {
             rect = local(work);
             panel.add_style_class_name('m3e-launcher-fullscreen');
             panel.remove_style_class_name('m3e-launcher-bubble');
+            panel.entry.set({x_expand: false, x_align: Clutter.ActorAlign.CENTER});
             panel.setWidth(rect.width);
         } else {
             const m = METRICS.bubble;
@@ -224,6 +225,7 @@ export class Launcher extends EventEmitter {
                 width: m.columns * m.tileWidth + BUBBLE_PAD, height: BUBBLE_HEIGHT}));
             panel.add_style_class_name('m3e-launcher-bubble');
             panel.remove_style_class_name('m3e-launcher-fullscreen');
+            panel.entry.set({x_expand: true, x_align: Clutter.ActorAlign.FILL});
             panel.setWidth(rect.width);
         }
         panel.set_position(rect.x, rect.y);
