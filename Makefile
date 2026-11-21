@@ -107,3 +107,9 @@ ifneq ($(and $(COMMIT),$(VERSION)),)
 else ifneq ($(VERSION),)
 	sed -i 's/"version": [[:digit:]][[:digit:]]*/"version": $(VERSION)/'  _build/metadata.json;
 endif
+
+# The M3E motion base (springs, tokens) every M3E extension carries: copied from m3e-motion's sources, not versioned here.
+# M3E_MOTION: post-install/theme-material/m3e-motion of the desktop repository.
+M3E_MOTION ?= $(HOME)/Projets/Personal/Linux/post-install/theme-material/m3e-motion
+m3e-layout-motion:
+	bash $(M3E_MOTION)/copier-m3e.sh m3e-layout@ardoise.local

@@ -10,5 +10,10 @@
       <summary>Desktop layout</summary>
       <description>pixel: top bar and Dash to Dock (default). chromeos: bottom shelf of Zorin Taskbar (launcher on the left, centred apps, status area on the right).</description>
     </key>
+    <key type="s" name="hotseat-saved">
+      <default>''</default>
+      <summary>Shelf settings saved while the hotseat is on</summary>
+      <description>JSON of the Zorin Taskbar keys the hotseat (tablet mode on the ChromeOS layout) changed, with their previous values; empty when the hotseat is off. Read at start to put the keys back after a crash.</description>
+    </key>
   </schema>
 </schemalist>
