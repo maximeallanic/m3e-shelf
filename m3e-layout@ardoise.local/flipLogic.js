@@ -37,3 +37,8 @@ export function bandHeight(before, after, monitor) {
     const bottom = monitor.y + monitor.height;
     return Math.ceil(Math.max(bottom - Math.min(before.y, after.y), 0));
 }
+
+// The home screen: the overview, or a desktop with no normal window shown on it (hotseatHome.js).
+export function isHome({overviewVisible, windows}) {
+    return overviewVisible || !windows.some(w => w.normal && !w.minimized);
+}

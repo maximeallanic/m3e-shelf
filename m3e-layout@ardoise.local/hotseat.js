@@ -9,13 +9,14 @@
 // Tablet mode is read from the `m3e-tablet` style class tablet-mode puts on uiGroup (the marker the theme's own CSS
 // hangs off); its change handler runs inside tablet-mode's apply(), before the shelf is laid out again, which is where
 // the "before" of the morph is taken. The uiGroup also carries `m3e-hotseat` while the hotseat is on (hook for the shelf
-// stylesheet: transparent background on the home screen...).
+// stylesheet); on the home screen the bar also carries `m3e-hotseat-home` (hotseatHome.js): no background there.
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {HotseatGestures} from './hotseatGestures.js';
 import {Morph} from './hotseatMorph.js';
 import {SpringReveal} from './hotseatReveal.js';
+import {HomeState} from './hotseatHome.js';
 import {hotseatPreset, restoreEntries, snapshotOf} from './hotseatPreset.js';
 
 const TABLET_CLASS = 'm3e-tablet';
@@ -28,6 +29,7 @@ export class Hotseat {
         this._morph = new Morph();
         this._reveal = null;
         this._gestures = null;
+        this._home = new HomeState();
         this._on = false;
         this._frame = 0;
         const group = Main.layoutManager.uiGroup;
@@ -51,6 +53,7 @@ export class Hotseat {
         this._gestures = this._reveal = null;
         if (this._on)
             this._write(this._restoreSet());
+        this._home.destroy();
         group.remove_style_class_name(HOTSEAT_CLASS);
         this._on = false;
     }
@@ -80,6 +83,7 @@ export class Hotseat {
         this._gestures = new HotseatGestures(() => this._primary());
         // Back from a crash or a session restart inside tablet mode: the keys were left as the hotseat set them.
         this._on = this._saved() !== null;
+        this._home.set(this._on);
         this._sync({animated: false});
     }
 
@@ -130,12 +134,14 @@ export class Hotseat {
         this._on = true;
         this._write(Object.entries(preset));
         Main.layoutManager.uiGroup.add_style_class_name(HOTSEAT_CLASS);
+        this._home.set(true);
     }
 
     _leave() {
         this._on = false;
         this._write(this._restoreSet());
         Main.layoutManager.uiGroup.remove_style_class_name(HOTSEAT_CLASS);
+        this._home.set(false);
     }
 
     // The first frame laid out after the change, before it is painted.

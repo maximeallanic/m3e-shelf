@@ -2,7 +2,7 @@
 // Pure rules of the hotseat: node --test m3e-layout@ardoise.local/tests
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {bandHeight, flipTransform, growSlide, moved} from '../flipLogic.js';
+import {bandHeight, flipTransform, growSlide, isHome, moved} from '../flipLogic.js';
 import {HOTSEAT_SIZE, hotseatElements, hotseatPreset, restoreEntries, snapshotOf} from '../hotseatPreset.js';
 
 const shelf = {x: 0, y: 1032, width: 1920, height: 48};
@@ -58,4 +58,11 @@ test('the preset keys the size by monitor and snapshot/restore round-trips', () 
     assert.equal(Object.keys(snap).length, Object.keys(preset).length);
     assert.deepEqual(restoreEntries({...snap, unknown: ['b', true]}, preset).map(([k]) => k).sort(), Object.keys(preset).sort());
     assert.deepEqual(restoreEntries(null, preset), []);
+});
+
+test('the hotseat has no background over the overview or an empty desktop, only over a shown window', () => {
+    assert.equal(isHome({overviewVisible: true, windows: [{normal: true, minimized: false}]}), true);
+    assert.equal(isHome({overviewVisible: false, windows: []}), true);
+    assert.equal(isHome({overviewVisible: false, windows: [{normal: true, minimized: true}, {normal: false, minimized: false}]}), true);
+    assert.equal(isHome({overviewVisible: false, windows: [{normal: true, minimized: false}]}), false);
 });

@@ -57,6 +57,9 @@ import {
   WorkspacesView,
 } from 'resource:///org/gnome/shell/ui/workspacesView.js'
 
+// Style class of the menus anchored on a shelf button (15-shelf.css gives it the boxpointer gap).
+const MENU_CLASS = 'm3e-shelf-menu'
+
 export const PanelManager = class {
   constructor() {
     this.overview = new Overview.Overview(this)
@@ -338,6 +341,7 @@ export const PanelManager = class {
         pmb.menu._boxPointer.sourceActor = pmb.menu._boxPointer._dtpSourceActor
         delete pmb.menu._boxPointer._dtpSourceActor
         delete pmb.menu._boxPointer._dtpInPanel
+        pmb.menu._boxPointer.remove_style_class_name(MENU_CLASS)
         pmb.menu._boxPointer._userArrowSide = St.Side.TOP
       })
 
@@ -754,6 +758,9 @@ export const PanelManager = class {
       button.menu._boxPointer.sourceActor = button
       button.menu._boxPointer._userArrowSide = arrowSide
       button.menu._boxPointer._dtpInPanel = 1
+      // A button of the shelf may be inset in its panel (margin), and a menu anchors on the button's allocation, which
+      // excludes its margin: the theme gives this class the boxpointer gap that brings the menu back to the panel's edge.
+      button.menu._boxPointer.add_style_class_name(MENU_CLASS)
 
       if (!button.menu._boxPointer.vfunc_get_preferred_height) {
         button.menu._boxPointer._dtpGetPreferredHeightId =
