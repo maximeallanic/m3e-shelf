@@ -44,7 +44,6 @@ export const LauncherPanel = GObject.registerClass({
             track_hover: true, can_focus: true, x_expand: true,
         });
         this._text = this._entry.clutter_text;
-        this._entry.add_accessible_state(Atk.StateType.MANAGES_DESCENDANTS);
         this._text.connect('text-changed', () => this._onTextChanged());
         this._text.connect('activate', () => this._searchView.activateDefault());
         this._entry.connect('activate-new-instance', () => this._searchView.activateDefault());
@@ -294,25 +293,34 @@ export const LauncherPanel = GObject.registerClass({
     }
 
     _clearSelection() {
+        const had = this._index >= 0;
         this._setSelected(this._tiles[this._index], false);
         this._index = -1;
+        if (had)
+            this._fieldAccessible().notify_state_change(Atk.StateType.FOCUSED, true);
     }
 
     // The selection is drawn (:selected) and exposed to assistive technology. The field keeps the key focus, so the
-    // selected tile cannot be announced as the focused object: it carries the SELECTED state, and the field, which
-    // manages the tiles as its descendants, reports it as its active descendant (the ARIA activedescendant pattern,
-    // ATK 'active-descendant-changed' bridged to AT-SPI).
+    // selected tile is a "virtual focus": it carries the persistent SELECTED state (visible in the AT-SPI tree) and the
+    // ATK focus event moves from the field to the tile and back, which is what a screen reader announces (the ATK
+    // 'active-descendant-changed' signal would be the ARIA way, but its pointer argument cannot be emitted from GJS).
     _setSelected(tile, selected) {
         if (!tile)
             return;
         if (selected) {
             tile.add_style_pseudo_class('selected');
             tile.add_accessible_state(Atk.StateType.SELECTED);
-            this._entry.get_accessible().emit('active-descendant-changed', tile.get_accessible());
+            this._fieldAccessible().notify_state_change(Atk.StateType.FOCUSED, false);
+            tile.get_accessible().notify_state_change(Atk.StateType.FOCUSED, true);
         } else {
             tile.remove_style_pseudo_class('selected');
             tile.remove_accessible_state(Atk.StateType.SELECTED);
+            tile.get_accessible().notify_state_change(Atk.StateType.FOCUSED, false);
         }
+    }
+
+    _fieldAccessible() {
+        return this._text.get_accessible();
     }
 
     // Index of the tile `rows` rows above (negative) or below the selection, nearest to its column; the first
