@@ -1,0 +1,373 @@
+// Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+//
+// Content of the launcher: search field, the recent row, the app grid (apps and folders), an open folder, and the
+// search results (the Shell's own SearchResultsView: app, file and remote providers, Google Hub's included once it
+// has registered with the Shell's search controller; see searchBridge.js). Keyboard navigation lives here too.
+import Atk from 'gi://Atk';
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import St from 'gi://St';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Search from 'resource:///org/gnome/shell/ui/search.js';
+
+import {LauncherAppIcon, FolderTile} from './tiles.js';
+import {SearchBridge} from './searchBridge.js';
+import {fullscreenColumns} from './geometry.js';
+
+export const METRICS = {
+    bubble: {tileWidth: 88, tileHeight: 96, size: 48, columns: 5, recent: 5},
+    fullscreen: {tileWidth: 128, tileHeight: 136, size: 64, columns: 0, recent: 6},
+};
+
+const shell = text => GLib.dgettext('gnome-shell', text);
+
+export const LauncherPanel = GObject.registerClass({
+    Signals: {'close-request': {}, 'launched': {}},
+}, class LauncherPanel extends St.BoxLayout {
+    _init(model, settings, mode) {
+        super._init({style_class: 'm3e-launcher-panel', orientation: Clutter.Orientation.VERTICAL, reactive: true,
+            accessible_name: _('Launcher'), accessible_role: Atk.Role.DIALOG});
+        this._model = model;
+        this._settings = settings;
+        this._metrics = METRICS[mode];
+        this._columns = this._metrics.columns || 6;
+        this._tiles = [];
+        this._index = -1;
+        this._folder = null;
+        this._searching = false;
+
+        this._entry = new Search.SearchEntry({
+            style_class: 'search-entry m3e-launcher-search',
+            hint_text: shell('Type to search'),
+            accessible_name: _('Search apps, files and more'),
+            track_hover: true, can_focus: true, x_expand: true,
+        });
+        this._text = this._entry.clutter_text;
+        this._text.connect('text-changed', () => this._onTextChanged());
+        this._text.connect('activate', () => this._searchView.activateDefault());
+        this._entry.connect('activate-new-instance', () => this._searchView.activateDefault());
+        this._text.connect('key-focus-in', () => this._searchView.highlightDefault(true));
+        this._text.connect('key-focus-out', () => this._searchView.highlightDefault(false));
+        this._clearIcon = new St.Icon({style_class: 'search-entry-icon', icon_name: 'edit-clear-symbolic'});
+        this._entry.set_primary_icon(new St.Icon({style_class: 'search-entry-icon', icon_name: 'edit-find-symbolic'}));
+        this._entry.connect('secondary-icon-clicked', () => this.resetSearch());
+        this.add_child(this._entry);
+
+        this._stack = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true,
+            style_class: 'm3e-launcher-stack'});
+        this._scroll = new St.ScrollView({style_class: 'm3e-launcher-scroll vfade', overlay_scrollbars: true,
+            hscrollbar_policy: St.PolicyType.NEVER, x_expand: true, y_expand: true});
+        this._content = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true,
+            x_align: Clutter.ActorAlign.CENTER, style_class: 'm3e-launcher-content'});
+        this._scroll.set_child(this._content);
+        this._searchBridge = new SearchBridge();
+        this._searchView = this._searchBridge.view;
+        this._searchView.hide();
+        this._stack.add_child(this._scroll);
+        this._stack.add_child(this._searchView);
+        this.add_child(this._stack);
+        this._installKeys();
+        this.connect('key-press-event', (_a, event) => this._onKeyPress(event));
+        this.connect('destroy', () => this._searchBridge.destroy());
+    }
+
+    get entry() {
+        return this._entry;
+    }
+
+    get searchActive() {
+        return this._searching;
+    }
+
+    // Grid columns of the current width (full screen: as many as fit).
+    setWidth(width) {
+        const columns = this._metrics.columns || fullscreenColumns(width, this._metrics.tileWidth);
+        if (columns === this._columns)
+            return;
+        this._columns = columns;
+        if (this._entries)
+            this.rebuild();
+    }
+
+    // Rebuilds the tiles from the model. Called when the model changes and before the first open.
+    rebuild() {
+        this._entries = this._model.entries();
+        this._recent = this._settings.get_boolean('show-recent') ? this._model.recent(this._metrics.recent) : [];
+        this._showPage(this._folder ? this._entries.find(e => e.id === this._folder.id) : null);
+    }
+
+    _tile(app) {
+        const tile = new LauncherAppIcon(app, this._metrics);
+        tile.connect('launched', () => this.emit('launched'));
+        return tile;
+    }
+
+    _grid(items) {
+        const layout = new Clutter.GridLayout({row_homogeneous: true, column_homogeneous: true,
+            orientation: Clutter.Orientation.HORIZONTAL});
+        const grid = new St.Widget({layout_manager: layout, x_align: Clutter.ActorAlign.START,
+            style_class: 'icon-grid m3e-launcher-grid'});
+        items.forEach((tile, i) => layout.attach(tile, i % this._columns, Math.floor(i / this._columns), 1, 1));
+        return grid;
+    }
+
+    _showPage(folderEntry) {
+        this._content.destroy_all_children();
+        // One column of exactly `columns` tiles, centred: headings, the header of a folder and the grids share its edges.
+        this._content.set_width(this._columns * this._metrics.tileWidth);
+        this._tiles = [];
+        this._folder = folderEntry;
+        if (folderEntry) {
+            this._showFolder(folderEntry);
+        } else {
+            if (this._recent.length > 0) {
+                this._content.add_child(new St.Label({text: _('Recent apps'), style_class: 'm3e-launcher-heading',
+                    x_align: Clutter.ActorAlign.START}));
+                const recent = this._recent.map(app => this._tile(app));
+                this._content.add_child(this._grid(recent));
+                this._content.add_child(new St.Label({text: _('All apps'), style_class: 'm3e-launcher-heading',
+                    x_align: Clutter.ActorAlign.START}));
+                this._tiles.push(...recent);
+            }
+            const tiles = this._entries.map(e => {
+                if (e.type === 'app')
+                    return this._tile(e.app);
+                const tile = new FolderTile(e, this._metrics);
+                tile.connect('opened', () => this._openFolder(e));
+                return tile;
+            });
+            this._content.add_child(this._grid(tiles));
+            this._tiles.push(...tiles);
+        }
+    }
+
+    _showFolder(entry) {
+        const header = new St.BoxLayout({style_class: 'm3e-launcher-folder-header', x_expand: true});
+        const back = new St.Button({style_class: 'icon-button m3e-launcher-back', can_focus: true,
+            accessible_name: _('Back to all apps'),
+            child: new St.Icon({icon_name: 'go-previous-symbolic', icon_size: 24})});
+        back.connect('clicked', () => this.closeFolder());
+        header.add_child(back);
+        header.add_child(new St.Label({text: entry.name, style_class: 'm3e-launcher-heading m3e-launcher-folder-name',
+            y_align: Clutter.ActorAlign.CENTER, x_expand: true}));
+        this._content.add_child(header);
+        const tiles = entry.apps.map(app => this._tile(app));
+        this._content.add_child(this._grid(tiles));
+        this._tiles = [back, ...tiles];
+        this._backButton = back;
+    }
+
+    _openFolder(entry) {
+        this._showPage(entry);
+        this._scrollTop();
+        this._select(1);
+    }
+
+    closeFolder() {
+        const id = this._folder?.id;
+        this._showPage(null);
+        this._scrollTop();
+        this._select(this._tiles.findIndex(t => t.entry?.id === id));
+    }
+
+    get folderOpen() {
+        return this._folder !== null;
+    }
+
+    _scrollTop() {
+        this._scroll.vadjustment.value = 0;
+    }
+
+    // Back to the start state: no search, no folder, scrolled to the top, focus in the field.
+    reset() {
+        this._searchBridge.sync();
+        this.resetSearch();
+        if (this._folder)
+            this._showPage(null);
+        this._scrollTop();
+    }
+
+    resetSearch() {
+        this._entry.text = '';
+        this._text.set_cursor_visible(true);
+        this._text.set_selection(0, 0);
+    }
+
+    _onTextChanged() {
+        const text = this._entry.get_text().trim();
+        const terms = text === '' ? [] : text.split(/\s+/);
+        this._searchView.setTerms(terms);
+        const active = terms.length > 0;
+        if (active)
+            this._clearSelection();
+        this._entry.set_secondary_icon(active ? this._clearIcon : null);
+        if (active === this._searching)
+            return;
+        this._searching = active;
+        this._scroll.visible = !active;
+        this._searchView.visible = active;
+    }
+
+    // --- keyboard ---------------------------------------------------------------------------------------------------
+    // ChromeOS model: the search field keeps the key focus the whole time (typing, input methods and find-as-you-type
+    // work from the first key, in any script) and the arrow keys move a selection over the tiles; Enter launches it.
+    // While a search is active the keys go to the Shell's results view, like the overview.
+
+    _rtl() {
+        return this.get_text_direction() === Clutter.TextDirection.RTL;
+    }
+
+    _installKeys() {
+        const controller = new Clutter.KeyController();
+        controller.connect('key-press', () => this._onFieldKey(controller.get_key()[1]));
+        this._entry.add_action_full('m3e-launcher-keys', Clutter.EventPhase.CAPTURE, controller);
+    }
+
+    _onKeyPress(event) {
+        // Escape from anywhere in the panel (results focused, a menu closed...).
+        if (event.get_key_symbol() !== Clutter.KEY_Escape)
+            return Clutter.EVENT_PROPAGATE;
+        if (this._entry.text !== '')
+            this.resetSearch();
+        else if (this._folder)
+            this.closeFolder();
+        else
+            this.emit('close-request');
+        return Clutter.EVENT_STOP;
+    }
+
+    _onFieldKey(symbol) {
+        if (this._searching)
+            return this._searchKeys(symbol);
+        const tiles = this._tiles;
+        const rtl = this._rtl();
+        switch (symbol) {
+        case Clutter.KEY_Down: this._select(this._vertical(1)); break;
+        case Clutter.KEY_Up: this._select(this._vertical(-1)); break;
+        case Clutter.KEY_Page_Down: this._select(this._vertical(3) ?? tiles.length - 1); break;
+        case Clutter.KEY_Page_Up: this._select(this._vertical(-3) ?? 0); break;
+        case Clutter.KEY_Left: this._select(this._index + (rtl ? 1 : -1)); break;
+        case Clutter.KEY_Right: this._select(this._index + (rtl ? -1 : 1)); break;
+        case Clutter.KEY_Tab: this._select(this._index + 1); break;
+        case Clutter.KEY_ISO_Left_Tab: this._select(this._index - 1); break;
+        case Clutter.KEY_Home: this._select(0); break;
+        case Clutter.KEY_End: this._select(tiles.length - 1); break;
+        case Clutter.KEY_Return:
+        case Clutter.KEY_KP_Enter:
+            if (this._index < 0)
+                return Clutter.EVENT_PROPAGATE;
+            tiles[this._index].emit('clicked', 0);
+            return Clutter.EVENT_STOP;
+        default:
+            return Clutter.EVENT_PROPAGATE;
+        }
+        return Clutter.EVENT_STOP;
+    }
+
+    _searchKeys(symbol) {
+        const next = this._rtl() ? Clutter.KEY_Left : Clutter.KEY_Right;
+        if (symbol === Clutter.KEY_Tab || symbol === Clutter.KEY_Down) {
+            this._searchView.navigateFocus(symbol === Clutter.KEY_Tab ? St.DirectionType.TAB_FORWARD : St.DirectionType.DOWN);
+            return Clutter.EVENT_STOP;
+        }
+        if (symbol === next && this._text.cursor_position === -1) {
+            this._searchView.navigateFocus(this._rtl() ? St.DirectionType.LEFT : St.DirectionType.RIGHT);
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    // Moves the selection to tile `index` (clamped; null/undefined keeps it). Returns the selected tile.
+    _select(index) {
+        const tiles = this._tiles;
+        if (tiles.length === 0 || index === null || index === undefined)
+            return null;
+        const next = Math.max(0, Math.min(tiles.length - 1, index));
+        this._setSelected(this._tiles[this._index], false);
+        this._index = next;
+        const tile = tiles[next];
+        this._setSelected(tile, true);
+        ensureVisible(this._scroll, tile);
+        return tile;
+    }
+
+    _clearSelection() {
+        const had = this._index >= 0;
+        this._setSelected(this._tiles[this._index], false);
+        this._index = -1;
+        if (had)
+            this._fieldAccessible().notify_state_change(Atk.StateType.FOCUSED, true);
+    }
+
+    // The selection is drawn (:selected) and exposed to assistive technology. The field keeps the key focus, so the
+    // selected tile is a "virtual focus": it carries the persistent SELECTED state (visible in the AT-SPI tree) and the
+    // ATK focus event moves from the field to the tile and back, which is what a screen reader announces (the ATK
+    // 'active-descendant-changed' signal would be the ARIA way, but its pointer argument cannot be emitted from GJS).
+    _setSelected(tile, selected) {
+        if (!tile)
+            return;
+        if (selected) {
+            tile.add_style_pseudo_class('selected');
+            tile.add_accessible_state(Atk.StateType.SELECTED);
+            this._fieldAccessible().notify_state_change(Atk.StateType.FOCUSED, false);
+            tile.get_accessible().notify_state_change(Atk.StateType.FOCUSED, true);
+        } else {
+            tile.remove_style_pseudo_class('selected');
+            tile.remove_accessible_state(Atk.StateType.SELECTED);
+            tile.get_accessible().notify_state_change(Atk.StateType.FOCUSED, false);
+        }
+    }
+
+    _fieldAccessible() {
+        return this._text.get_accessible();
+    }
+
+    // Index of the tile `rows` rows above (negative) or below the selection, nearest to its column; the first
+    // selection of an arrow key lands on the first tile. null when there is no row that way.
+    _vertical(rows) {
+        if (this._index < 0)
+            return 0;
+        const from = this._tiles[this._index];
+        const centre = a => {
+            const [x, y] = a.get_transformed_position();
+            return [x + a.width / 2, y + a.height / 2];
+        };
+        const [fx, fy] = centre(from);
+        const rowH = from.height || 1;
+        const sign = Math.sign(rows);
+        const rowsOf = new Map();
+        this._tiles.forEach((t, i) => {
+            const [cx, cy] = centre(t);
+            const dy = Math.round((cy - fy) / rowH);
+            if (dy === 0 || Math.sign(dy) !== sign)
+                return;
+            const list = rowsOf.get(dy) ?? [];
+            list.push([Math.abs(cx - fx), i]);
+            rowsOf.set(dy, list);
+        });
+        const distances = [...rowsOf.keys()].sort((a, b) => Math.abs(a) - Math.abs(b));
+        if (distances.length === 0)
+            return null;
+        const row = distances[Math.min(Math.abs(rows), distances.length) - 1];
+        return rowsOf.get(row).sort((a, b) => a[0] - b[0])[0][1];
+    }
+
+    // Focus on the field (open).
+    focusSearch() {
+        this._text.grab_key_focus();
+    }
+});
+
+function ensureVisible(scroll, actor) {
+    const adj = scroll.vadjustment;
+    const box = actor.get_allocation_box();
+    let y = box.y1;
+    for (let p = actor.get_parent(); p && p !== scroll.get_child(); p = p.get_parent())
+        y += p.get_allocation_box().y1;
+    const top = y, bottom = y + (box.y2 - box.y1);
+    if (top < adj.value)
+        adj.value = top - 8;
+    else if (bottom > adj.value + adj.page_size)
+        adj.value = bottom - adj.page_size + 8;
+}
