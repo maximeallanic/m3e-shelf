@@ -36,6 +36,7 @@ function mirror(provider) {
 export class SearchBridge {
     constructor() {
         this.view = new Search.SearchResultsView();
+        this._mirrors = new Map(); // real provider -> mirror registered in this.view
         // The results view sizes its grids from the width it is given. Left to the default (automatic) horizontal
         // scrolling, the view is as wide as its content: one tile, which GridSearchResults counts as zero columns
         // (columnsForWidth) and then shows no result. NEVER makes the content as wide as the launcher. The scroll view is
