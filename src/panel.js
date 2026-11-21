@@ -73,6 +73,9 @@ import {
 
 export const panelBoxes = ['_leftBox', '_centerBox', '_rightBox']
 
+// M3E: style classes of the two halves of the status area pill (shelf sheet of the theme).
+const STATUS_HOOKS = { start: 'm3e-shelf-status-start', dateMenu: 'm3e-shelf-status-end' }
+
 //timeout names
 const T4 = 'showDesktopTimeout'
 const T5 = 'trackerFocusAppTimeout'
@@ -199,6 +202,9 @@ export const Panel = GObject.registerClass(
             index && index == siblings.length - 1 ? -1 : index
           parent ? parent.remove_child(container) : null
           this.panel.add_child(container)
+          // M3E: styling hooks of the status area pill (quick settings | clock), see the shelf's sheet.
+          const hook = STATUS_HOOKS[b == 'dateMenu' ? 'dateMenu' : b == systemMenuInfo.name ? 'start' : '']
+          if (hook) this.statusArea[b].add_style_class_name(hook)
         })
       }
 
@@ -486,6 +492,10 @@ export const Panel = GObject.registerClass(
           ;['activities', systemMenuName, 'dateMenu'].forEach((b) => {
             let container = this.statusArea[b].container
             let originalParent = container._dtpOriginalParent
+
+            Object.values(STATUS_HOOKS).forEach((c) =>
+              this.statusArea[b].remove_style_class_name(c),
+            )
 
             this.panel.remove_child(container)
 

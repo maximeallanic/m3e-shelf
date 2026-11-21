@@ -37,7 +37,7 @@ export const CHROMEOS = {
     'group-apps': ['b', true],
     'group-apps-use-launchers': ['b', false],
     'multi-monitors': ['b', false],
-    'dot-style-focused': ['s', 'DOTS'],
+    'dot-style-focused': ['s', 'CILIORA'],
     'dot-style-unfocused': ['s', 'DOTS'],
     'click-action': ['s', 'CYCLE-MIN'],
     'activate-single-window': ['b', true],
