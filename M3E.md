@@ -87,8 +87,9 @@ launcher.connect('open-state-changed', (_l, open) => ...);
 * `fullscreen`: default `fullscreenByDefault`; `source`: actor the bubble grows from (default: the anchor); `monitor`: index
   (default: the source's, else primary); `modal: false` leaves pointer and keyboard to the rest of the shell (no grab: the
   hotseat stays tappable, but the field then only gets keys if something gave it the focus).
-* The tablet agent owns the hotseat: this API only needs `fullscreenByDefault = true` when the tablet mode starts and
-  `false` when it ends. While open in modal mode a tap outside the work area (the hotseat) closes the launcher.
+* Tablet mode needs nothing from the tablet branch: the launcher follows the `m3e-tablet` class that its hotseat puts on
+  `Main.layoutManager.uiGroup` (`fullscreenByDefault` is set from it, and an open launcher whose mode no longer fits is
+  closed). Setting `fullscreenByDefault` by hand is still possible. While open in modal mode a tap outside the work area (the hotseat) closes the launcher.
 * Super key: `super-grille` asks `launcher.superKey()` first (patch `integration/launcher-post-install.patch`); in the Pixel
   layout it returns false and Super still opens the Shell grid.
 * GSettings `org.gnome.shell.extensions.m3e-launcher`: `show-recent` (most used apps row), `super-key`.
@@ -103,3 +104,17 @@ material-sync. Without the fragment the launcher still works, unstyled (stock co
 Bench: `bench/run-launcher.sh [DIR]` (scenario `launcher`: click, keyboard, search + launch, folder, light/dark, full
 screen, 15 open cycles, frames) builds a private copy of theme-material with the fragment, renders it with the live
 palette and plays everything in a nested Shell.
+
+Accessibility: the search field keeps the key focus. The selected tile carries the ATK SELECTED state and receives the ATK
+focus event (the field loses it), so a screen reader announces it; verified in the AT-SPI tree of the nested Shell
+(`bench/atspi_dump.py`: tile role button state `selected`, field role text state `focused`). `bench/prepare-a11y.sh` turns
+accessibility on for the private bus and starts at-spi2-registryd there (nothing else does in a nested session). ATK's
+`active-descendant-changed` signal (the ARIA way) cannot be emitted from GJS (pointer argument), hence the focus event.
+Not tested with Orca itself.
+
+Search results view: the launcher sets the horizontal scroll policy of the Shell's results scroll view to NEVER, found by
+type through the public child list (`tree.js`, `tests/test_tree.mjs`); without it a one-tile-wide view shows no result.
+
+Taskbar: the Escape override of `SearchController._onStageKeyPress` (grid opened from the show-apps button) now uses the
+Shell 51 signature (no argument, key read from `_stageKeyController`); checked with the launcher disabled: the grid opens
+from the button, Escape closes it, the override is installed while it is open and removed after, no error in the log.
