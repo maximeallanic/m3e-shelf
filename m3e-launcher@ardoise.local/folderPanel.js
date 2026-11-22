@@ -97,7 +97,10 @@ export const FolderOverlay = GObject.registerClass({
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: rowsAll > rows ? St.PolicyType.AUTOMATIC : St.PolicyType.NEVER,
             x_expand: true, y_expand: true});
-        this._view.set_child(this._grid);
+        // A scroll view takes a scrollable child (a box), not a plain widget.
+        const holder = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
+        holder.add_child(this._grid);
+        this._view.set_child(holder);
         this._view.set_pivot_point(0, 0); // the opening scales the grid about its top left (Launcher3)
         content.add_child(this._view);
         this._card.add_child(this._backdrop);
