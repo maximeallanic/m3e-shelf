@@ -29,7 +29,3 @@ msgstr "יישומים אחרונים"
 msgid "All apps"
 msgstr "כל היישומים"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "חזרה לכל היישומים"
-

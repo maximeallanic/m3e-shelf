@@ -29,7 +29,3 @@ msgstr "Son uygulamalar"
 msgid "All apps"
 msgstr "Tüm uygulamalar"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Tüm uygulamalara dön"
-

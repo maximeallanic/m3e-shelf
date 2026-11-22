@@ -29,7 +29,3 @@ msgstr "Hiljutised rakendused"
 msgid "All apps"
 msgstr "Kõik rakendused"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Tagasi kõigi rakenduste juurde"
-

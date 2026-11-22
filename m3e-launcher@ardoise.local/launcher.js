@@ -45,7 +45,8 @@ export class Launcher extends EventEmitter {
         Main.layoutManager.uiGroup.connectObject('notify::style-class', () => this._syncTablet(), this);
         this._syncTablet();
         this._unwatch = this._model.watch(() => this._invalidate());
-        loadEngine().catch(e => console.warn(`m3e-launcher: ${e.message}`));
+        // Tiles are made with the folder geometry of m3e-motion once it is loaded: rebuilt then.
+        loadEngine().then(() => this._invalidate()).catch(e => console.warn(`m3e-launcher: ${e.message}`));
         // Prebuilt once the session is idle, so the first open does not pay for the tiles.
         this._warmId = GLib.idle_add(GLib.PRIORITY_LOW, () => {
             this._warmId = 0;
@@ -153,6 +154,7 @@ export class Launcher extends EventEmitter {
             return;
         const panel = this._current;
         this._state = 'closing';
+        panel.closeFolder({now: true}); // the folder's panel is not the launcher's child: it does not scale and fade with it
         this._release();
         this._disconnectClosers();
         const done = () => {
@@ -260,6 +262,7 @@ export class Launcher extends EventEmitter {
     }
 
     _finishNow() {
+        this._current?.closeFolder({now: true});
         this._release();
         this._disconnectClosers();
         this._root.hide();

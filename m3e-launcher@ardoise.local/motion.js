@@ -9,8 +9,12 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const ENGINE_UUID = 'm3e-extensions@ardoise.local';
+// The folder's geometry and its rounded reveal are m3e-motion's (the Pixel's folders of the Pixel layout use the same
+// files): loaded from that extension's folder, so one copy of each exists. Without it the folder opens by a plain fade.
+const MOTION_UUID = 'm3e-motion@ardoise.local';
 
 let engine = null;
+let folder = null; // {geometry, coins} of m3e-motion
 let loading = null;
 
 // Resolves once the engine is known (null when m3e-extensions is not installed or enabled).
@@ -24,12 +28,31 @@ export function loadEngine() {
         } catch (e) {
             console.warn(`m3e-launcher: M3E engine not loaded (${e.message}), plain easing used`);
         }
+        const motion = Main.extensionManager.lookup(MOTION_UUID);
+        if (motion?.dir) {
+            try {
+                const [geometry, coins] = await Promise.all([
+                    import(motion.dir.get_child('mouvement').get_child('folder-geometry.js').get_uri()),
+                    import(motion.dir.get_child('m3e').get_child('coins.js').get_uri())]);
+                folder = {geometry, coins};
+            } catch (e) {
+                console.warn(`m3e-launcher: m3e-motion's folder modules not loaded (${e.message}), plain fade used`);
+            }
+        }
         return engine;
     })();
     return loading;
 }
 
 export const hasEngine = () => !!engine;
+
+// {geometry, coins} of m3e-motion once loaded (null before, or without m3e-motion): the folder's preview places,
+// channels and reveal clip.
+export const folderModules = () => folder;
+
+// The engine's virtual property and animation, for the folder's time fraction (null without the engine).
+export const virtualProperty = (actor, name, accessors) => engine?.proprieteVirtuelle(actor, name, accessors) ?? null;
+export const run = (actor, targets, options) => engine?.animer(actor, targets, options) ?? null;
 
 // Animates `targets` ({property: value}) of `actor`. `spring`: M3E family ('Default' | 'Fast' | 'Slow'). `reduced`:
 // 'entree' | 'sortie' asks the engine for the replacement fade under the reduced-motion setting.

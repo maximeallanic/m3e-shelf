@@ -29,7 +29,3 @@ msgstr "Aplicativos recentes"
 msgid "All apps"
 msgstr "Todos os aplicativos"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Voltar para todos os aplicativos"
-
