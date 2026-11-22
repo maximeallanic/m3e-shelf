@@ -58,6 +58,8 @@ export class LaserPointer extends PenOverlay {
         if (this._tick)
             GLib.source_remove(this._tick);
         this._tick = 0;
+        this._points = [];
+        this._tip = null;
     }
 
     paint(cr, _w, _h, [r, g, b, a]) {
