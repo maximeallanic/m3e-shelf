@@ -669,6 +669,8 @@ export const TaskbarAppIcon = GObject.registerClass(
 
         // We want to keep the item hovered while the menu is up
         this._menu.blockSourceEvents = true
+        // M3E: the theme gives the shelf's context menus Chromium's corner (15-shelf.css).
+        this._menu._boxPointer.add_style_class_name('m3e-shelf-app-menu')
 
         Main.uiGroup.add_child(this._menu.actor)
         this._menuManager.addMenu(this._menu)
@@ -1924,6 +1926,7 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
         this.realShowAppsIcon,
         this.realShowAppsIcon._dtpPanel,
       )
+      this._menu._boxPointer.add_style_class_name('m3e-shelf-app-menu')
       this._menu.connect('open-state-changed', (menu, isPoppedUp) => {
         if (!isPoppedUp) this._onMenuPoppedDown()
       })
