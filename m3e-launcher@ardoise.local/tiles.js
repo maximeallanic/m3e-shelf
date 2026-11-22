@@ -13,6 +13,7 @@ import St from 'gi://St';
 import * as AppDisplay from 'resource:///org/gnome/shell/ui/appDisplay.js';
 
 import {folderModules} from './motion.js';
+import {WideBaseIcon} from './wideIcon.js';
 
 const PREVIEW_COUNT = 4;
 
@@ -32,6 +33,12 @@ export const LauncherAppIcon = GObject.registerClass({
     _init(app, {size, tileWidth, tileHeight}) {
         super._init(app, {isDraggable: false, popupMenuSide: St.Side.RIGHT, expandTitleOnHover: false});
         this.add_style_class_name('m3e-launcher-tile');
+        // The Shell's icon is square and cuts a label wider than the icon (wideIcon.js): same widget, not square.
+        const wide = new WideBaseIcon(app.get_name(), {createIcon: this._createIcon.bind(this)});
+        this._iconContainer.replace_child(this.icon, wide);
+        this.icon.destroy();
+        this.icon = wide;
+        this.label_actor = wide.label;
         this.icon.setIconSize(size);
         this.set_size(tileWidth, tileHeight);
         this.accessible_name = app.get_name();
@@ -66,21 +73,24 @@ export const FolderTile = GObject.registerClass({
             height: tileHeight,
         });
         this.entry = entry;
-        const box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true, y_expand: true});
+        this.icon = new WideBaseIcon(entry.name, {createIcon: iconSize => this._createPreview(iconSize)});
+        this.icon.label.clutter_text.set({ellipsize: Pango.EllipsizeMode.END});
+        this.label_actor = this.icon.label;
+        this.set_child(this.icon);
+        this.icon.setIconSize(size);
+        this.connect('clicked', () => this.emit('opened'));
+    }
+
+    // The closed folder: a circle of the icon size holding the folder's first apps (same label and layout as an app's).
+    _createPreview(size) {
         const circle = new St.Widget({
             style_class: 'm3e-folder-preview',
             layout_manager: new Clutter.FixedLayout(),
-            x_align: Clutter.ActorAlign.CENTER,
             width: size, height: size,
         });
-        this._fillPreview(circle, entry.apps.slice(0, PREVIEW_COUNT), size);
-        box.add_child(circle);
+        this._fillPreview(circle, this.entry.apps.slice(0, PREVIEW_COUNT), size);
         this.circle = circle;
-        this.label_actor = new St.Label({text: entry.name, style_class: 'overview-label', x_align: Clutter.ActorAlign.CENTER});
-        this.label_actor.clutter_text.set({x_align: Clutter.ActorAlign.CENTER, ellipsize: Pango.EllipsizeMode.END});
-        box.add_child(this.label_actor);
-        this.set_child(box);
-        this.connect('clicked', () => this.emit('opened'));
+        return circle;
     }
 
     // The folder's first apps in the circle, at the Pixel's places (m3e-motion folder-geometry.js previewItems, clipped by
