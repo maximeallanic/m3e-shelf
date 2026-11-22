@@ -42,3 +42,14 @@ export function bandHeight(before, after, monitor) {
 export function isHome({overviewVisible, windows}) {
     return overviewVisible || !windows.some(w => w.normal && !w.minimized);
 }
+
+// Remembers `value` for `actor` in `table` until the actor is destroyed. The taskbar rebuilds its items while the shelf
+// morphs, so an actor can be gone before the end of the run puts its state back: it is dropped from the table then, never
+// touched (GJS throws "already disposed" on a property set of a destroyed actor). A second call for the same actor keeps
+// the first value (the state before the morph).
+export function remember(table, actor, value) {
+    if (table.has(actor))
+        return;
+    table.set(actor, value);
+    actor.connect('destroy', () => table.delete(actor));
+}

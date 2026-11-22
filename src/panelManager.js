@@ -791,7 +791,11 @@ export const PanelManager = class {
         global.zorinTaskbar.panels,
         (p) => p.monitor == monitor,
       )
-      let excess = alloc.natural_size + panel.geom.outerSize + 10 - monitor.height // 10 is arbitrary
+      // M3E: no panel on this monitor yet (the theme is captured while the taskbar is being mounted, or the monitor
+      // has none): nothing to make room for, the menu keeps its natural height.
+      let excess = panel
+        ? alloc.natural_size + panel.geom.outerSize + 10 - monitor.height // 10 is arbitrary
+        : 0
 
       if (excess > 0) {
         alloc.natural_size -= excess

@@ -12,7 +12,7 @@
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {SPRING, animationsOn, animer} from './motion.js';
-import {bandHeight, flipTransform, growSlide, moved} from './flipLogic.js';
+import {bandHeight, flipTransform, growSlide, moved, remember} from './flipLogic.js';
 
 const IDENTITY = {scale_x: 1, scale_y: 1, translation_x: 0, translation_y: 0};
 
@@ -112,14 +112,14 @@ export class Morph {
             if (!moved(was, rect))
                 continue;
             const pivot = actor.pivot_point;
-            run.saved.set(actor, [pivot.x, pivot.y]);
+            remember(run.saved, actor, [pivot.x, pivot.y]);
             actor.set_pivot_point(0.5, 0.5);
             go(actor, flipTransform(was, rect), IDENTITY, SPRING.morph);
         }
         for (const [key, actor] of now) {
             if (before.rects.has(key))
                 continue;
-            run.saved.set(actor, null);
+            remember(run.saved, actor, null);
             go(actor, {opacity: 0, scale_x: 0.8, scale_y: 0.8}, {opacity: 255, scale_x: 1, scale_y: 1}, SPRING.morph);
         }
         if (run.pending === 0)
