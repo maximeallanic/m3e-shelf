@@ -1,0 +1,35 @@
+# zh_TW translation of m3e-launcher.
+# Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: m3e-launcher 1\n"
+"Language: zh_TW\n"
+"PO-Revision-Date: 2026-11-22 12:00+0100\n"
+"Last-Translator: Maxime Allanic\n"
+"Language-Team: zh_TW\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: panel.js
+msgid "Launcher"
+msgstr "啟動器"
+
+#: panel.js
+msgid "Search apps, files and more"
+msgstr "搜尋應用程式、檔案等"
+
+#: panel.js
+msgid "Recent apps"
+msgstr "最近使用的應用程式"
+
+#: panel.js
+msgid "All apps"
+msgstr "所有應用程式"
+
+#: panel.js
+msgid "Back to all apps"
+msgstr "返回所有應用程式"
+

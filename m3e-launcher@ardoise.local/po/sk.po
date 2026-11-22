@@ -1,0 +1,35 @@
+# sk translation of m3e-launcher.
+# Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: m3e-launcher 1\n"
+"Language: sk\n"
+"PO-Revision-Date: 2026-11-22 12:00+0100\n"
+"Last-Translator: Maxime Allanic\n"
+"Language-Team: sk\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 1 : (n>=2 && n<=4) ? 2 : 0;\n"
+
+#: panel.js
+msgid "Launcher"
+msgstr "Spúšťač"
+
+#: panel.js
+msgid "Search apps, files and more"
+msgstr "Hľadať aplikácie, súbory a ďalšie"
+
+#: panel.js
+msgid "Recent apps"
+msgstr "Nedávne aplikácie"
+
+#: panel.js
+msgid "All apps"
+msgstr "Všetky aplikácie"
+
+#: panel.js
+msgid "Back to all apps"
+msgstr "Späť na všetky aplikácie"
+

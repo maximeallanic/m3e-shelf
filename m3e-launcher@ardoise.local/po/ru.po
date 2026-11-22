@@ -1,0 +1,35 @@
+# ru translation of m3e-launcher.
+# Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: m3e-launcher 1\n"
+"Language: ru\n"
+"PO-Revision-Date: 2026-11-22 12:00+0100\n"
+"Last-Translator: Maxime Allanic\n"
+"Language-Team: ru\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: panel.js
+msgid "Launcher"
+msgstr "Панель запуска"
+
+#: panel.js
+msgid "Search apps, files and more"
+msgstr "Поиск приложений, файлов и другого"
+
+#: panel.js
+msgid "Recent apps"
+msgstr "Недавние приложения"
+
+#: panel.js
+msgid "All apps"
+msgstr "Все приложения"
+
+#: panel.js
+msgid "Back to all apps"
+msgstr "Назад ко всем приложениям"
+
