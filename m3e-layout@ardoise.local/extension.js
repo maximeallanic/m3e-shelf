@@ -16,6 +16,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {CHROMEOS} from './presets.js';
 import {BannerPlacement} from './bannerPlacement.js';
 import {Hotseat} from './hotseat.js';
+import {NotificationStatus} from './notificationStatus.js';
 import {ShelfBackground} from './shelfBackground.js';
 import {animationsOn} from './motion.js';
 import {hold, release} from './screenHold.js';
@@ -94,9 +95,12 @@ export default class LayoutSwitch extends Extension {
         this._hotseat ??= new Hotseat({settings: this._shelfSettings(), saved: this._settings});
         this._banners ??= new BannerPlacement();
         this._background ??= new ShelfBackground();
+        this._status ??= new NotificationStatus({gettext: s => this.gettext(s), ngettext: (a, b, n) => this.ngettext(a, b, n)});
     }
 
     _dropHotseat() {
+        this._status?.destroy();
+        this._status = null;
         this._banners?.destroy();
         this._banners = null;
         this._background?.destroy();
