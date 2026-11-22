@@ -41,3 +41,6 @@ msgstr[1] "%s обавештења"
 msgstr[2] "%s обавештења"
 msgstr[3] "%s обавештење"
 
+#: statusBubble.js
+msgid "Notifications, calendar and quick settings"
+msgstr "Обавештења, календар и брза подешавања"

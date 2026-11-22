@@ -115,7 +115,10 @@ export class BannerPlacement {
         const tray = this._tray;
         const [, trayY] = tray.get_transformed_position();
         const restBottom = trayY - tray.translation_y + this._bin.get_allocation_box().y2;
-        const to = bubbleLift({binBottom: restBottom, obstacles: this._obstacles()});
+        const card = tray._banner;
+        const binTop = card?.mapped ? card.get_transformed_position()[1] - tray.translation_y : null;
+        const minTop = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex).y;
+        const to = bubbleLift({binBottom: restBottom, binTop, minTop, obstacles: this._obstacles()});
         if (to === tray.translation_y)
             return;
         this._anim = animer(tray, {translation_y: to}, {ressort: SPRING.lift,

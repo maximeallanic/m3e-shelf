@@ -12,12 +12,16 @@ export const POPUP_GAP = 8;
 // How far up a banner must move so that its bottom edge clears every obstacle by that obstacle's gap (0 when it already
 // does). Positions are stage coordinates; `binBottom` is where the banner rests; `obstacles`: [{top, gap} | null], the
 // top of an open bubble or of the hotseat and the gap to keep above it.
-export function bubbleLift({binBottom, obstacles}) {
+// `binTop` (with `minTop`, the top of the work area): the banner never rises off the screen: over a bubble as tall as the work
+// area (calendar, notifications and quick settings in one) it stays on screen and overlaps the bubble, as Chromium's
+// popups do when no room is left above it.
+export function bubbleLift({binBottom, binTop = null, minTop = 0, obstacles}) {
     const rooms = obstacles.filter(Boolean).map(o => o.top - o.gap);
     if (rooms.length === 0)
         return 0;
     const room = Math.min(...rooms);
-    return binBottom > room ? room - binBottom : 0;
+    const lift = binBottom > room ? room - binBottom : 0;
+    return binTop === null ? lift : Math.max(lift, Math.min(0, minTop - binTop));
 }
 
 // The offset a banner starts from, along x: one width towards the edge it is anchored to (MessagePopupCollection::
