@@ -213,7 +213,10 @@ export const PreviewMenu = GObject.registerClass(
 
           setStyle(
             this.menu,
-            'padding: 0; margin: 0; border: none; background-image: none;',
+            // No inline padding: the menu's inner space is the sheet's (15-shelf.css, component.shelf.item-gap), added to the
+            // size of the previews below (_getMenuPadding); an inline `padding: 0` made the cards touch the menu's rounded
+            // border, and their state layer overflowed its corners.
+            'margin: 0; border: none; background-image: none;',
           )
         }
 
@@ -498,6 +501,16 @@ export const PreviewMenu = GObject.registerClass(
         alphaBg = this._getThemeBackground().alpha
     }
 
+    // The menu's padding as the theme gives it, [horizontal, vertical] totals, in the stage's logical px.
+    _getMenuPadding() {
+      let node = this.menu.get_theme_node()
+
+      return [
+        node.get_padding(St.Side.LEFT) + node.get_padding(St.Side.RIGHT),
+        node.get_padding(St.Side.TOP) + node.get_padding(St.Side.BOTTOM),
+      ]
+    }
+
     _updateClip() {
       let x, y, w
       let geom = this.panel.getGeometry()
@@ -507,6 +520,10 @@ export const PreviewMenu = GObject.registerClass(
         (SETTINGS.get_int('window-preview-size') +
           WINDOW_PREVIEW_PADDING * 2) *
         scaleFactor
+
+      let [padX, padY] = this._getMenuPadding()
+
+      previewSize += this.panel.geom.vertical ? padX : padY
 
       if (this.panel.geom.vertical) {
         w = previewSize
@@ -560,12 +577,13 @@ export const PreviewMenu = GObject.registerClass(
       )
       let sourceAllocation = Utils.getTransformedAllocation(this.currentAppIcon)
       let [previewsWidth, previewsHeight] = this._getPreviewsSize()
+      let [padX, padY] = this._getMenuPadding()
       let appIconMargin = Taskbar.appIconMargin() / scaleFactor
       let x = 0,
         y = 0
 
-      previewsWidth = Math.min(previewsWidth, this.panel.monitor.width)
-      previewsHeight = Math.min(previewsHeight, this.panel.monitor.height)
+      previewsWidth = Math.min(previewsWidth + padX, this.panel.monitor.width)
+      previewsHeight = Math.min(previewsHeight + padY, this.panel.monitor.height)
       this._updateScrollFade(
         previewsWidth < this.panel.monitor.width &&
           previewsHeight < this.panel.monitor.height,
