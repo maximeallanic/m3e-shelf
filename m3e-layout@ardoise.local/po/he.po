@@ -44,3 +44,47 @@ msgstr[3] "%s התראות"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "התראות, לוח שנה והגדרות מהירות"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "הערות"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "צילום מסך"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "צילום אזור"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "מחברת"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "התקנת יישום מחברת"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "זכוכית מגדלת"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "מצביע לייזר"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "כלי עט"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "ביטול"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "ניקוי"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "סיום"

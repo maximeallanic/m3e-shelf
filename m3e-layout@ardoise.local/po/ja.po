@@ -35,3 +35,47 @@ msgstr[0] "通知 %s 件"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "通知、カレンダー、クイック設定"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "書き込み"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "スクリーンショット"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "範囲を撮影"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "ノート"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "ノートアプリをインストール"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "拡大鏡"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "レーザーポインター"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "ペンツール"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "元に戻す"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "消去"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "完了"

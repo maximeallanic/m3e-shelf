@@ -50,3 +50,47 @@ msgstr[5] "%s إشعار"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "الإشعارات والتقويم والإعدادات السريعة"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "تعليق توضيحي"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "لقطة شاشة"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "التقاط منطقة"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "دفتر ملاحظات"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "تثبيت تطبيق دفتر ملاحظات"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "مكبّر"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "مؤشر ليزر"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "أدوات القلم"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "تراجع"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "مسح"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "تم"
