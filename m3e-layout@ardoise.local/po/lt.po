@@ -38,3 +38,6 @@ msgstr[0] "%s pranešimas"
 msgstr[1] "%s pranešimai"
 msgstr[2] "%s pranešimų"
 
+#: statusBubble.js
+msgid "Notifications, calendar and quick settings"
+msgstr "Pranešimai, kalendorius ir sparčiosios nuostatos"

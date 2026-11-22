@@ -32,3 +32,6 @@ msgid "%s notification"
 msgid_plural "%s notifications"
 msgstr[0] "%s การแจ้งเตือน"
 
+#: statusBubble.js
+msgid "Notifications, calendar and quick settings"
+msgstr "การแจ้งเตือน ปฏิทิน และการตั้งค่าด่วน"

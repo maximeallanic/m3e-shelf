@@ -4,7 +4,7 @@
 // panel, opened from one button at the shelf's end corner). The Shell has two buttons with a menu each, the clock's
 // (dateMenu: notification list + calendar + events) and the quick settings'; on the ChromeOS layout this module makes them one,
 // without a copy and without replacing a method of the Shell's menus:
-//   - the button: the quick settings button (statusArea.quickSettings) takes the clock's box (indicators of the notifications
+//   - the button (named by the extension's catalog, as it holds the three): the quick settings button (statusArea.quickSettings) takes the clock's box (indicators of the notifications
 //     and the clock) next to its own indicators, in a row; the clock's button stays in the panel, empty and hidden (the layout
 //     preset hides it, presets.js), so a click, a touch or the keyboard on the pill is one target and one menu;
 //   - the bubble: the quick settings menu's card gets, above its grid, the clock menu's notification list and its calendar
@@ -37,7 +37,8 @@ const GAP = 8;   // logical px kept above the shelf and at the top when nothing 
 const scaleFactor = () => St.ThemeContext.get_for_stage(global.stage).scale_factor;
 
 export class StatusBubble {
-    constructor() {
+    // `t`: {_} of the extension's catalog.
+    constructor(t) {
         const area = Main.panel.statusArea;
         const qs = this._qs = area.quickSettings;
         const dm = this._dm = area.dateMenu;
@@ -66,6 +67,8 @@ export class StatusBubble {
         row.add_child(clockBox);
         qs.add_child(row);
         qs.add_style_class_name(SINGLE_CLASS);
+        this._name = qs.accessible_name;
+        qs.accessible_name = t._('Notifications, calendar and quick settings');
 
         // The bubble: notifications and calendar above the quick settings' grid (or its scroll view).
         const box = menu.box;
@@ -124,6 +127,7 @@ export class StatusBubble {
         dm.menu.box.insert_child_at_index(bin, this._binIndex);
 
         qs.remove_style_class_name(SINGLE_CLASS);
+        qs.accessible_name = this._name;
         row.remove_child(qs._indicators);
         row.remove_child(this._clockBox);
         qs.remove_child(row);

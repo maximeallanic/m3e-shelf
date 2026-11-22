@@ -38,3 +38,6 @@ msgstr[0] "%s oznámení"
 msgstr[1] "%s oznámení"
 msgstr[2] "%s oznámení"
 
+#: statusBubble.js
+msgid "Notifications, calendar and quick settings"
+msgstr "Oznámení, kalendář a rychlé nastavení"
