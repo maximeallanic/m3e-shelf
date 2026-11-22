@@ -57,4 +57,8 @@ export const CHROMEOS = {
     'show-tooltip': ['b', true],
     'show-window-previews': ['b', true],
     'window-preview-size': ['i', 200],
+    // The taskbar paints a background of its own on its container (transparency.js, inline style: the sheet cannot beat it)
+    // over the theme's background layer, which carries the shelf's tint, blur and shadow and fades with the overview: none.
+    'trans-use-custom-opacity': ['b', true],
+    'trans-panel-opacity': ['d', 0],
 };
