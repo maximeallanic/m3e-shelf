@@ -55,7 +55,9 @@ Numbers are Chromium's `ash::ShelfConfig` in clamshell (dense: the clamshell she
 `docs/etat/rapports/2026-11-22-shelf-fidelity.md` of post-install's repository. The taskbar fork got schema keys for them
 (defaults = upstream): `appicon-padding` (8; ChromeOS 6: icon 36 in a 48 button), `appicon-margin` (4: 8 between buttons),
 `showapps-button-size` / `showapps-icon-size` (0 = like an app; ChromeOS launcher 36 / glyph 20), `showapps-glyph` (empty = the
-icon theme's grid; `m3e-launcher-everything` = the launcher key's glyph, `m3e-launcher-ring` = the classic ring; files in
+icon theme's grid; `m3e-launcher-dot` = the dot inside a ring of the launcher key printed on the keyboard, the preset's value,
+Chromium `ks_launcher.icon`; `m3e-launcher-everything` = the "G" of the Everything button, `campbell_hero.icon`;
+`m3e-launcher-ring` = the plain ring; files in
 `img/`, Chromium BSD notice in `img/LICENSE.chromium`). `presets.js` / `hotseatPreset.js` write them; each number is a token
 (`component.shelf.*`) checked by lint L12 and `delivery/shelf_build.sh` (`contract/lint/shelf_preset.py`). The running
 indicator is the round-capped line of ChromeOS (CILIORA, width / colour / offset from the stylesheet, `.focused` on the

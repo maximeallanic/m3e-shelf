@@ -1,5 +1,6 @@
-The launcher glyphs m3e-launcher-everything-symbolic.svg and m3e-launcher-ring-symbolic.svg reproduce the geometry of
-Chromium's ash/resources/vector_icons/campbell_hero.icon and ash/shelf/home_button.cc. Chromium's LICENSE follows.
+The launcher glyphs m3e-launcher-dot-symbolic.svg, m3e-launcher-everything-symbolic.svg and m3e-launcher-ring-symbolic.svg
+reproduce the geometry of Chromium's ash/resources/vector_icons/ks_launcher.icon, ash/resources/vector_icons/campbell_hero.icon
+and ash/shelf/home_button.cc. Chromium's LICENSE follows.
 
 Copyright 2015 The Chromium Authors
 

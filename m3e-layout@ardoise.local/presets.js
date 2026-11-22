@@ -36,9 +36,10 @@ export const CHROMEOS = {
     'appicon-margin': ['i', 4],
     'showapps-button-size': ['i', 36],
     'showapps-icon-size': ['i', 20],
-    // The glyph of the launcher key ("Everything button", ash/resources/vector_icons/campbell_hero.icon); the classic
-    // ring of older keyboards is m3e-launcher-ring (img/ of the taskbar).
-    'showapps-glyph': ['s', 'm3e-launcher-everything'],
+    // The glyph of the launcher key printed on the keyboard: a dot inside a ring (ash/resources/vector_icons/
+    // ks_launcher.icon). Other keyboards: m3e-launcher-everything (the "G" of the "Everything button", campbell_hero.icon)
+    // or m3e-launcher-ring (the plain ring), both in img/ of the taskbar.
+    'showapps-glyph': ['s', 'm3e-launcher-dot'],
     'stockgs-keep-top-panel': ['b', false],
     'stockgs-keep-dash': ['b', false],
     'show-favorites': ['b', true],

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+  <!-- ChromeOS launcher glyph of the launcher key printed on the keyboard: a ring with a dot at its centre
+       (ash/resources/vector_icons/ks_launcher.icon of Chromium, Copyright 2023 The Chromium Authors, BSD 3-clause licence,
+       see LICENSE.chromium in this directory), converted from the Chromium vector icon commands to SVG path data (MOVE_TO
+       to M, CUBIC_TO to C, CLOSE to Z, NEW_PATH to a second path), canvas 20 x 20. Dot: disc of radius 5; ring: outer
+       radius 8.5, inner radius 7 (opposite winding, hence the hole). Symbolic: recoloured by the Shell. -->
+  <path fill="#bebebe" d="M10 15 C12.76 15 15 12.76 15 10 C15 7.24 12.76 5 10 5 C7.24 5 5 7.24 5 10 C5 12.76 7.24 15 10 15 Z"/>
+  <path fill="#bebebe" d="M10 18.5 C14.69 18.5 18.5 14.69 18.5 10 C18.5 5.31 14.69 1.5 10 1.5 C5.31 1.5 1.5 5.31 1.5 10 C1.5 14.69 5.31 18.5 10 18.5 Z M17 10 C17 13.87 13.87 17 10 17 C6.13 17 3 13.87 3 10 C3 6.13 6.13 3 10 3 C13.87 3 17 6.13 17 10 Z"/>
+</svg>
