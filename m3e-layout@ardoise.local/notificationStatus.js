@@ -13,8 +13,7 @@
 //   - the digits are the user's locale's (Intl.NumberFormat), the name states the count through ngettext;
 //   - the box is a child of the clock button, so it sits left of the clock in LTR and mirrors itself in RTL, and a click
 //     on it is a click on the clock: it opens the calendar menu, where the notification list is.
-// The Shell's own unread dot (right of the clock) would say the same thing twice: the theme collapses it on the shelf
-// (15-shelf.css). The Pixel layout's bar is not touched (this class only lives while the ChromeOS layout does).
+// The Shell's own unread dot (right of the clock) would say the same thing twice: kept hidden while this runs. The Pixel layout's bar is not touched (this class only lives while the ChromeOS layout does).
 import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -51,6 +50,10 @@ export class NotificationStatus {
         this._counter = this._item(new St.Label({style_class: `${CLASS}-counter`, y_align: Clutter.ActorAlign.CENTER}));
         this._dnd = this._item(new St.Icon({style_class: `${CLASS}-icon`, icon_name: DND_ICON}));
         this._parent.insert_child_below(this._box, clock);
+        // The Shell's unread dot (and its pad, bound to its visibility) would say the same as the counter: kept hidden.
+        this._dot = Main.panel.statusArea.dateMenu._indicator ?? null;
+        this._dotId = this._dot?.connect('notify::visible', () => this._hideDot()) ?? 0;
+        this._hideDot();
         this._settings = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
         this._ids = [
             [this._settings, this._settings.connect('changed::show-banners', () => this._sync())],
@@ -72,6 +75,9 @@ export class NotificationStatus {
         this._sources.clear();
         for (const item of this._items)
             item.actor.remove_all_transitions();
+        if (this._dotId)
+            this._dot.disconnect(this._dotId);
+        this._dot?._sync?.();   // the Shell's own rule for its dot
         this._box.destroy();
         this._settings.run_dispose();
         this._parent = null;
@@ -111,6 +117,11 @@ export class NotificationStatus {
         } else {
             actor.visible = false;
         }
+    }
+
+    _hideDot() {
+        if (this._dot?.visible)
+            this._dot.hide();
     }
 
     _addSource(source) {
