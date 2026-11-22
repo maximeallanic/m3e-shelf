@@ -13,6 +13,11 @@ test('no obstacle: the banner stays where it rests', () => {
     assert.equal(bubbleLift({binBottom: 1026, obstacles: [null, null]}), 0);
 });
 
+test('a bubble as tall as the screen cannot lift the banner off it', () => {
+    assert.equal(bubbleLift({binBottom: 1026, binTop: 900, minTop: 0, obstacles: [{top: 20, gap: POPUP_GAP}]}), -900);
+    assert.equal(bubbleLift({binBottom: 1026, binTop: 900, minTop: 0, obstacles: [{top: 700, gap: POPUP_GAP}]}), -334);
+});
+
 test('an obstacle that stops short of the banner moves nothing', () => {
     assert.equal(bubbleLift({binBottom: 600, obstacles: [{top: 700, gap: POPUP_GAP}]}), 0);
 });

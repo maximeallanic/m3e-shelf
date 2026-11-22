@@ -29,7 +29,3 @@ msgstr "Ứng dụng gần đây"
 msgid "All apps"
 msgstr "Tất cả ứng dụng"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Quay lại tất cả ứng dụng"
-

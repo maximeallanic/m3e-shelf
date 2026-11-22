@@ -29,7 +29,3 @@ msgstr "Nedavne aplikacije"
 msgid "All apps"
 msgstr "Sve aplikacije"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Natrag na sve aplikacije"
-

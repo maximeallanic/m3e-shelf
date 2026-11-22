@@ -29,7 +29,3 @@ msgstr "최근 앱"
 msgid "All apps"
 msgstr "모든 앱"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "모든 앱으로 돌아가기"
-

@@ -29,7 +29,3 @@ msgstr "हाल के ऐप"
 msgid "All apps"
 msgstr "सभी ऐप"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "सभी ऐप पर वापस जाएँ"
-

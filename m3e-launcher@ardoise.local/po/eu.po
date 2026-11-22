@@ -29,7 +29,3 @@ msgstr "Azken aplikazioak"
 msgid "All apps"
 msgstr "Aplikazio guztiak"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Itzuli aplikazio guztietara"
-

@@ -29,7 +29,3 @@ msgstr "Πρόσφατες εφαρμογές"
 msgid "All apps"
 msgstr "Όλες οι εφαρμογές"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Πίσω σε όλες τις εφαρμογές"
-

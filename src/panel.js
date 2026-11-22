@@ -287,9 +287,9 @@ export const Panel = GObject.registerClass(
 
       if (!DateMenu.IndicatorPad && this.statusArea.dateMenu) {
         //3.36 switched to a size constraint applied on an anonymous child
-        let indicatorPad = this.statusArea.dateMenu
-          .get_first_child()
-          .get_first_child()
+        // The clock's box holds the pad as its first child; found from the clock label, since the box may live in
+        // another button (m3e-layout's status bubble moves it into the quick settings button).
+        let indicatorPad = this._clockBox().get_first_child()
 
         this._dateMenuIndicatorPadContraints = indicatorPad.get_constraints()
         indicatorPad.clear_constraints()
@@ -460,9 +460,7 @@ export const Panel = GObject.registerClass(
         this.statusArea.dateMenu._clockDisplay.clutter_text.set_width(-1)
 
         if (this._dateMenuIndicatorPadContraints) {
-          let indicatorPad = this.statusArea.dateMenu
-            .get_first_child()
-            .get_first_child()
+          let indicatorPad = this._clockBox().get_first_child()
 
           this._dateMenuIndicatorPadContraints.forEach((c) =>
             indicatorPad.add_constraint(c),
@@ -747,6 +745,14 @@ export const Panel = GObject.registerClass(
           () => this._resetGeometry(),
         ])
       }
+    }
+
+    // The clock button's box (.clock-display-box): the clock label may sit in a wrapper of m3e-motion's digit animation.
+    _clockBox() {
+      let child = this.statusArea.dateMenu._clockDisplay
+      while (child.get_parent() && !child.get_parent().has_style_class_name('clock-display-box'))
+        child = child.get_parent()
+      return child.get_parent()
     }
 
     _setPanelMenu(propName, constr, container) {
