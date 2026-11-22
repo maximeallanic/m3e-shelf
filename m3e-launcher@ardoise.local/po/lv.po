@@ -29,7 +29,3 @@ msgstr "Nesenās lietotnes"
 msgid "All apps"
 msgstr "Visas lietotnes"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Atpakaļ uz visām lietotnēm"
-

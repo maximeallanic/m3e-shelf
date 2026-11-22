@@ -50,6 +50,14 @@ export class AppModel {
         return new Gio.Settings({schema_id: FOLDER_CHILD, path});
     }
 
+    // Renames a folder like the Shell's own dialog does (appDisplay.js AppFolderDialog._onNameEdited): the name is
+    // stored as typed and no longer translated. Empty or unchanged names are refused by the caller.
+    renameFolder(id, name) {
+        const folder = this._folder(id);
+        folder.set_string('name', name);
+        folder.set_boolean('translate', false);
+    }
+
     // [{type: 'folder', id, name, apps: [Shell.App]} | {type: 'app', id, name, app}], in grid order.
     entries() {
         const infos = this._visibleAppInfos();

@@ -29,7 +29,3 @@ msgstr "最近使ったアプリ"
 msgid "All apps"
 msgstr "すべてのアプリ"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "すべてのアプリに戻る"
-

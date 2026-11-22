@@ -29,7 +29,3 @@ msgstr "برنامه‌های اخیر"
 msgid "All apps"
 msgstr "همه برنامه‌ها"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "بازگشت به همه برنامه‌ها"
-

@@ -45,3 +45,11 @@ test('bubble size: 640 wide from 1200, 544 under; 688 high unless the work area 
     assert.deepEqual(bubbleSize({width: 1410, height: 700}, 48), {width: 640, height: 636});
     assert.equal(BUBBLE.columns * BUBBLE.tileWidth <= BUBBLE.width - 2 * BUBBLE.sectionGap, true);
 });
+
+test('the folder blur is Launcher3\'s 20 dp scaled to the grid\'s icon', async () => {
+    const {FOLDER, folderBlur} = await import('../metrics.js');
+    assert.equal(FOLDER.blurRadius, 20);
+    assert.equal(folderBlur(182 / 3), 20);   // the phone's icon
+    assert.equal(folderBlur(BUBBLE.tileIcon), 16);
+    assert.equal(folderBlur(64), 21);         // full screen tiles
+});
