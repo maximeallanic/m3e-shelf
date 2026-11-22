@@ -14,9 +14,11 @@ import * as Search from 'resource:///org/gnome/shell/ui/search.js';
 import {LauncherAppIcon, FolderTile} from './tiles.js';
 import {SearchBridge} from './searchBridge.js';
 import {fullscreenColumns} from './geometry.js';
+import {BUBBLE} from './metrics.js';
 
 export const METRICS = {
-    bubble: {tileWidth: 88, tileHeight: 96, size: 48, columns: 5, recent: 5},
+    bubble: {tileWidth: BUBBLE.tileWidth, tileHeight: BUBBLE.tileHeight, size: BUBBLE.tileIcon, columns: BUBBLE.columns,
+        recent: BUBBLE.columns},
     fullscreen: {tileWidth: 128, tileHeight: 136, size: 64, columns: 0, recent: 6},
 };
 
@@ -30,7 +32,7 @@ export const LauncherPanel = GObject.registerClass({
             accessible_name: _('Launcher'), accessible_role: Atk.Role.DIALOG});
         this._model = model;
         this._settings = settings;
-        this._metrics = METRICS[mode];
+        this._metrics = {...METRICS[mode]};
         this._columns = this._metrics.columns || 6;
         this._tiles = [];
         this._index = -1;
@@ -82,8 +84,16 @@ export const LauncherPanel = GObject.registerClass({
 
     // Grid columns of the current width (full screen: as many as fit).
     setWidth(width) {
+        // Bubble: the grid fills the card's width less its margins, as ChromeOS scales its dense config (AppListConfig
+        // scale_x): a tile is a fifth of what is left.
+        let changed = false;
+        if (this._metrics.columns) {
+            const tileWidth = Math.floor((width - 2 * BUBBLE.sectionGap) / this._metrics.columns);
+            changed = tileWidth !== this._metrics.tileWidth;
+            this._metrics.tileWidth = tileWidth;
+        }
         const columns = this._metrics.columns || fullscreenColumns(width, this._metrics.tileWidth);
-        if (columns === this._columns)
+        if (columns === this._columns && !changed)
             return;
         this._columns = columns;
         if (this._entries)

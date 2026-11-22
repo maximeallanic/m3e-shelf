@@ -87,7 +87,7 @@ spring engine (loaded from that extension, plain easing without it; reduced moti
 Launches go through `Shell.App.activate_full(-1, event time)`, which builds the launch context itself
 (`shell_global_create_app_launch_context`, what `global.create_app_launch_context` wraps), so the window takes the focus.
 
-Modes: `bubble` (clamshell: card above the launcher button, bottom-left, 5 columns, 48 px icons, closes on a click
+Modes: `bubble` (clamshell: Chromium's geometry, `metrics.js` / tokens `component.launcher.*`: 640 x 688 card (544 wide under a 1200 px work area), 8 px from the work area's left edge and from the shelf, 16 px corners, search box 48 high, 5 columns of tiles filling the width, 48 px icons, closes on a click
 outside, Escape, a launch, another window taking the focus, the overview opening) and `fullscreen` (tablet: covers the
 work area, 64 px icons, up to 8 columns).
 
