@@ -87,8 +87,10 @@ export class StatusBubble {
 
         // What the clock menu did when it opened: today selected.
         this._ids.push([menu, menu.connect('open-state-changed', (_m, open) => {
-            if (open)
+            if (open) {
+                this._slack = 0;
                 this._opened();
+            }
             this._queueFit();
         })]);
         for (const actor of [bin, messages, menu._grid, box])
@@ -190,7 +192,11 @@ export class StatusBubble {
             return n.get_margin(St.Side.TOP) + n.get_margin(St.Side.BOTTOM);
         };
         const bound = a => a.get_preferred_height(-1)[1] + margins(a);
-        const others = bound(bin) + bound(this._gridSlot()) + margins(messages);
+        const slot = this._gridSlot();
+        // What the popup could not give (its own clamp to the monitor is below the card's max-height): taken off the list, which yields first.
+        const deficit = Math.max(0, bin.get_preferred_height(-1)[1] - bin.height) + Math.max(0, slot.get_preferred_height(-1)[1] - slot.height);
+        this._slack = (this._slack ?? 0) + deficit;
+        const others = bound(bin) + bound(slot) + margins(messages) + this._slack;
         const max = listMax({available, others});
         // St's max-height bounds the content box: the list's own padding and border come on top of it.
         const listNode = messages.get_theme_node();
