@@ -32,7 +32,10 @@ export class PenRing {
             accessible_role: Atk.Role.MENU, accessible_name: title,
         });
         this.actor.set_text_direction(direction);
-        this.actor.connect('button-press-event', () => {
+        // A press on the scrim closes the ring; a press on an item reaches the ring too (it bubbles) and must not.
+        this.actor.connect('button-press-event', (_a, event) => {
+            if (event.get_source() !== this.actor)
+                return Clutter.EVENT_PROPAGATE;
             this.close();
             return Clutter.EVENT_STOP;
         });
