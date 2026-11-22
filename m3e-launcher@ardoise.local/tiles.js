@@ -17,13 +17,29 @@ import {WideBaseIcon} from './wideIcon.js';
 
 const PREVIEW_COUNT = 4;
 
-// A grid of `columns` homogeneous cells filled in reading order (mirrored by the direction), like the Shell's icon grid.
+// A grid of `columns` homogeneous cells filled in reading order. Clutter.GridLayout does not mirror its columns in a
+// right-to-left direction (the Shell's own icon grid mirrors them itself): the tiles are placed by the grid's direction,
+// and again when the direction changes (a grid is made before its parent gives it the session's direction).
 export function buildGrid(tiles, columns) {
     const layout = new Clutter.GridLayout({row_homogeneous: true, column_homogeneous: true,
         orientation: Clutter.Orientation.HORIZONTAL});
     const grid = new St.Widget({layout_manager: layout, x_align: Clutter.ActorAlign.START,
         style_class: 'icon-grid m3e-launcher-grid'});
-    tiles.forEach((tile, i) => layout.attach(tile, i % columns, Math.floor(i / columns), 1, 1));
+    let placed = null;
+    const place = () => {
+        const rtl = grid.get_text_direction() === Clutter.TextDirection.RTL;
+        if (rtl === placed)
+            return;
+        placed = rtl;
+        tiles.forEach((tile, i) => {
+            if (tile.get_parent() === grid)
+                grid.remove_child(tile);
+            const column = i % columns;
+            layout.attach(tile, rtl ? columns - 1 - column : column, Math.floor(i / columns), 1, 1);
+        });
+    };
+    place();
+    grid.connect('notify::text-direction', place);
     return grid;
 }
 
