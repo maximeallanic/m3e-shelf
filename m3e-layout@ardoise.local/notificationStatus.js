@@ -28,6 +28,7 @@ import {MAX_ICONS, accessibleName, formatNumber, localeTag, plan} from './notifi
 
 export const CLASS = 'm3e-shelf-notifications';
 const DND_ICON = 'notifications-disabled-symbolic';
+const FALLBACK_ICON = 'dialog-information-symbolic';   // a notification without an icon of its own nor its source's
 
 export class NotificationStatus {
     // `t`: {gettext, ngettext} of the extension's catalog.
@@ -147,8 +148,11 @@ export class NotificationStatus {
             const entry = state.icons[i];
             if (entry) {
                 const n = entry.notification;
-                item.actor.gicon = n.gicon ?? n.source?.icon ?? null;
-                item.actor.icon_name = item.actor.gicon ? null : 'dialog-information-symbolic';
+                const gicon = n.gicon ?? n.source?.getIcon?.() ?? n.source?.icon ?? null;
+                if (gicon)
+                    item.actor.gicon = gicon;
+                else
+                    item.actor.icon_name = FALLBACK_ICON;
             }
             this._show(item, Boolean(entry));
         });
