@@ -33,8 +33,9 @@ export class PenMenu {
         return this._ring !== null;
     }
 
-    // `press`: {x, y, monitor}, the press point in stage coordinates and the index of the monitor of the shelf.
-    open({x, y, monitor}) {
+    // `press`: {x, y, monitor}, the press point in stage coordinates and the index of the monitor of the shelf; `direction`
+    // (the bench's seam): the text direction to lay the ring out for, the session's by default.
+    open({x, y, monitor}, {direction} = {}) {
         if (this._ring || this._tool)
             return;
         const m = Main.layoutManager.monitors[monitor] ?? Main.layoutManager.primaryMonitor;
@@ -45,6 +46,7 @@ export class PenMenu {
             title: this._('Pen tools'),
             onPick: id => this._run(id),
             onClose: () => (this._ring = null),
+            direction,
         });
     }
 
