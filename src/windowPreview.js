@@ -44,6 +44,7 @@ const T4 = 'ensureVisibleTimeout'
 const MAX_TRANSLATION = 40
 const HEADER_HEIGHT = 38
 const MAX_CLOSE_BUTTON_SIZE = 30
+const CLOSE_BUTTON_PADDING = 4
 const MIN_DIMENSION = 100
 const FOCUSED_CLASS = 'preview-focused'
 const FADE_SIZE = 36
@@ -1077,7 +1078,7 @@ export const Preview = GObject.registerClass(
             ? Math.round(
                 ((headerHeight - closeButtonHeight) * 0.5) / scaleFactor,
               )
-            : 4) +
+            : CLOSE_BUTTON_PADDING) +
           'px;' +
           closeButtonBorderRadius,
       )
@@ -1288,9 +1289,20 @@ export const Preview = GObject.registerClass(
         this._titleWindowChangeId = this.window.connect('notify::title', () =>
           this._updateWindowTitle(),
         )
+        // The title stops short of the close button's side (the button, 30 px in its 4 px padding, lies over the header's end):
+        // the text used to run under it when the pointer made it appear. isLeftButtons is the physical side, RTL included.
+        let buttonSide = this._needsCloseButton
+          ? MAX_CLOSE_BUTTON_SIZE + 2 * CLOSE_BUTTON_PADDING
+          : 8
+        let [padLeft, padRight] = isLeftButtons ? [buttonSide, 8] : [8, buttonSide]
+
         setStyle(
           this._windowTitle,
-          'max-width: 0px; padding-left: 8px; padding-right: 8px; text-align: center;',
+          'max-width: 0px; padding-left: ' +
+            padLeft +
+            'px; padding-right: ' +
+            padRight +
+            'px; text-align: center;',
         )
         this._updateWindowTitle()
       }
