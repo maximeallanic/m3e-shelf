@@ -6,11 +6,11 @@
 // notification_counter_view.cc/.h; revision e33b88cc0c91); the theme's tokens carry the same numbers
 // (component.shelf.notification-max-icons, -max-count, -icons-min-display, lint L12).
 
-export const MAX_ICONS = 2;               // kMaxNotificationIconsShown (notification_icons_controller.cc:~37)
-export const MAX_COUNT = 9;               // kTrayNotificationMaxCount (notification_counter_view.h:30): more shows the plus
-export const ICONS_MIN_DISPLAY = 768;     // kIconsViewDisplaySizeThreshold: below it the counter alone shows the total
+export const MAX_ICONS = 2;               // kMaxNotificationIconsShown (notification_icons_controller.cc:46)
+export const MAX_COUNT = 9;               // kTrayNotificationMaxCount (notification_counter_view.h:30, used at notification_counter_view.cc:96,166): more shows the plus
+export const ICONS_MIN_DISPLAY = 768;     // kIconsViewDisplaySizeThreshold (notification_icons_controller.cc:43): below it the counter alone shows the total
 
-// A notification gets an icon only when it is pinned or a critical warning (ShouldShowNotification): in GNOME terms a
+// A notification gets an icon only when it is pinned or a critical warning (ShouldShowNotification, :52-83): in GNOME terms a
 // resident notification (it stays until the user dismisses it) or one of critical urgency.
 export const qualifies = n => Boolean(n.resident || n.critical);
 
