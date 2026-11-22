@@ -183,3 +183,24 @@ provider `lance.sh`, matrix entries `shelf.*`). `integration/bench.diff` is the 
   for the new cells only; `--quick --compare` plays them with the style benches (bench `shelf` is in `QUICK_BENCHES`, so
   `deliver.sh` gates on it). The `bench/run.sh` of this repository stays as a stand-alone development tool.
 
+
+## Notifications on the ChromeOS layout (`m3e-layout@ardoise.local`, chromeos-notifs)
+
+Chromium references (`ash/system/notification_center`, `ash/system/unified`, `ash/system/tray`, revision e33b88cc0c91):
+
+* `bannerPlacement.js`: the MessageTray's banner at the bottom end of the primary work area, above the shelf
+  (`AshMessagePopupCollection::GetBaseline` / `GetPopupOriginX`); the distances and the 360 width are the theme's
+  (`component.shelf.notification-*`, `15-shelf.css`); RTL mirrors it by direction (Clutter swaps START/END). The Shell shows one
+  banner at a time and queues the others: no stack of three (limit). The bar-menu block (`bannerBlocked`) is ignored; the tray
+  moves above an open quick settings or calendar bubble (8 above it) and above the hotseat in tablet mode (measured).
+  Entry and exit motion live in m3e-motion (`mouvement/banner-placement.js`).
+* `notificationStatus.js` + `notificationLogic.js`: up to 2 icons (resident or critical notifications) and a round counter
+  (plus above 9) left of the clock in the status pill, a do-not-disturb icon instead of both; the count is what the notification
+  list shows (sum of `source.notifications`); digits by `Intl.NumberFormat`, accessible name by `ngettext` (`po/`,
+  `build-locale.sh`, domain `m3e-layout`).
+* `shelfBackground.js` + `maximizedLogic.js`: `m3e-shelf-maximized` on the bar while a window is maximized or fullscreen (the
+  shelf's top corners are rounded only otherwise, `ShelfWidget::UpdateBackground`).
+* `appIcons.js`: `m3e-shelf-app-menu` on the boxpointer of the shelf's context menus (theme: Chromium's menu radius).
+
+The numbers shared with the theme (`MAX_ICONS`, `MAX_COUNT`, `ICONS_MIN_DISPLAY`, `POPUP_GAP`) are checked against the tokens by
+lint L12 (`contract/lint/shelf_preset.py` of post-install). Tests: `node --test m3e-layout@ardoise.local/tests/*.test.mjs`.
