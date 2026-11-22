@@ -103,7 +103,11 @@ export class LockHide {
           [entry.prop]: entry.saved,
           duration: SLIDE_MS,
           mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-          onComplete: () => Main.layoutManager._queueUpdateRegions(),
+          // Whatever stops the slide (a relayout of the panel, the extension manager), the box ends in its place.
+          onStopped: () => {
+            box[entry.prop] = entry.saved
+            Main.layoutManager._queueUpdateRegions()
+          },
         })
       else box[entry.prop] = entry.saved
     }
