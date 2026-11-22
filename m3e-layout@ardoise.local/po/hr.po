@@ -41,3 +41,47 @@ msgstr[2] "%s obavijesti"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Obavijesti, kalendar i brze postavke"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Bilježi"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Snimka zaslona"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Snimi područje"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Bilježnica"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Instaliraj aplikaciju bilježnice"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Povećalo"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Laserski pokazivač"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Alati olovke"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Poništi"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Očisti"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Gotovo"

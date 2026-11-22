@@ -41,3 +41,47 @@ msgstr[2] "%s oznámenia"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Oznámenia, kalendár a rýchle nastavenia"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Poznámky na obrazovke"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Snímka obrazovky"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Zachytiť oblasť"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Zápisník"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Nainštalovať aplikáciu zápisníka"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Lupa"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Laserové ukazovátko"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Nástroje pera"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Späť"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Vymazať"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Hotovo"

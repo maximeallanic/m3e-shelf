@@ -41,3 +41,47 @@ msgstr[2] "%s de notificări"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Notificări, calendar și setări rapide"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Adnotează"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Captură de ecran"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Capturează o regiune"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Caiet"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Instalează o aplicație de caiet"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Lupă"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Indicator laser"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Instrumente pentru stilou"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Anulează"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Șterge"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Gata"

@@ -35,3 +35,47 @@ msgstr[0] "%s การแจ้งเตือน"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "การแจ้งเตือน ปฏิทิน และการตั้งค่าด่วน"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "เขียนกำกับ"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "ภาพหน้าจอ"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "จับภาพบริเวณ"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "สมุดบันทึก"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "ติดตั้งแอปสมุดบันทึก"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "แว่นขยาย"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "ตัวชี้เลเซอร์"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "เครื่องมือปากกา"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "เลิกทำ"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "ล้าง"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "เสร็จสิ้น"

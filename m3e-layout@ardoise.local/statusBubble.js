@@ -25,7 +25,9 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {contentLimit, listMax} from './statusBubbleLogic.js';
+import {CalendarFold} from './calendarFold.js';
+import {foldNeeded} from './calendarFoldLogic.js';
+import {LIST_MIN, contentLimit, listMax} from './statusBubbleLogic.js';
 
 export const SINGLE_CLASS = 'm3e-shelf-status-single';   // on the pill: one button
 export const BUBBLE_CLASS = 'm3e-status-bubble';         // on the card (the quick settings menu's box)
@@ -58,6 +60,8 @@ export class StatusBubble {
         this._ids = [];
         this._fitId = 0;
         this._lastMax = undefined;
+        this._userUnfolded = false;   // the month was asked for: it stays until the bubble closes
+        this._openedAt = 0;
 
         // The pill: indicators of the quick settings, then the clock's box, in one row (ButtonBox lays out its first child only).
         const row = this._row = new St.BoxLayout({style_class: ROW_CLASS, y_expand: true});
@@ -85,10 +89,22 @@ export class StatusBubble {
         this._dateShown = dm._date.visible;
         dm._date.visible = false;
 
+        // The calendar folds to the current week when the month leaves the list no room (calendarFold.js).
+        this._fold = new CalendarFold(dm._calendar, {
+            onUnfold: () => {
+                this._userUnfolded = true;
+                this._fold.unfold(true);
+            },
+            onSettled: () => this._queueFit(),
+        });
+
         // What the clock menu did when it opened: today selected.
         this._ids.push([menu, menu.connect('open-state-changed', (_m, open) => {
-            if (open)
+            if (open) {
+                this._userUnfolded = false;
+                this._openedAt = GLib.get_monotonic_time();
                 this._opened();
+            }
             this._queueFit();
         })]);
         for (const actor of [bin, messages, menu._grid, box])
@@ -117,6 +133,7 @@ export class StatusBubble {
         delete panel.closeCalendar;
         const {_qs: qs, _dm: dm, _menu: menu, _messages: messages, _bin: bin, _row: row} = this;
         menu.close(false);
+        this._fold.destroy();
 
         const box = menu.box;
         box.remove_style_class_name(BUBBLE_CLASS);
@@ -187,6 +204,23 @@ export class StatusBubble {
         }
         // Clutter's preferred height of an actor already includes its margins.
         const bound = a => a.get_preferred_height(-1)[1];
+        // The calendar folds to the week when, month shown, the list would fall under its minimum; the month the user asked for stays.
+        if (this._fold.busy)
+            return;
+        const delta = this._fold.delta();
+        if (delta > 0) {
+            const month = bound(bin) + (this._fold.folded ? delta : 0);
+            const fold = !this._userUnfolded && foldNeeded({available, calendar: month, rest: bound(this._gridSlot()), min: LIST_MIN});
+            if (fold !== this._fold.folded) {
+                // Right after the opening the bubble is not shown yet: no animation then.
+                const animate = GLib.get_monotonic_time() - this._openedAt > 400000;
+                if (fold)
+                    this._fold.fold(animate);
+                else
+                    this._fold.unfold(animate);
+                return;   // the layout changes: fitted again once the fold has settled (onSettled)
+            }
+        }
         const others = bound(bin) + bound(this._gridSlot());
         const max = listMax({available, others});
         // St's max-height bounds the content box: the list's own padding, border and margins come on top of it.
