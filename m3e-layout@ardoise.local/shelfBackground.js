@@ -3,7 +3,9 @@
 // The shelf's background states (ShelfWidget::UpdateBackground, ash/shelf/shelf_widget.cc:488-498): rounded top corners
 // (shelf size / 2) while no window covers the shelf, square corners when a window is maximized or fullscreen. The bar
 // (Main.panel, which the shelf holds) carries MAXIMIZED_CLASS in the second state; m3e-motion's background layer mirrors
-// the bar's classes and the theme sheet (15-shelf.css) draws the corners from them. No window title or app name is read:
+// the bar's classes and the theme sheet (15-shelf.css) draws the corners from them. The taskbar's own container
+// (.zorintaskbarPanel) paints a translucent background of its own under the bar: it carries the class too, or its square
+// corners would show behind the rounded ones. No window title or app name is read:
 // only geometry flags of the windows of the active workspace on the primary monitor.
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -33,7 +35,17 @@ export class ShelfBackground {
             obj.disconnect(id);
         this._ids = [];
         this._unwatch();
-        Main.panel.remove_style_class_name(MAXIMIZED_CLASS);
+        this._set(false);
+    }
+
+    // The bar and the taskbar's containers.
+    _set(on) {
+        for (const actor of [Main.panel, ...(global.zorinTaskbar?.panels ?? [])]) {
+            if (on)
+                actor.add_style_class_name(MAXIMIZED_CLASS);
+            else
+                actor.remove_style_class_name(MAXIMIZED_CLASS);
+        }
     }
 
     _watchWorkspace() {
@@ -84,9 +96,6 @@ export class ShelfBackground {
             maximizedH: w.maximized_horizontally,
             maximizedV: w.maximized_vertically,
         }));
-        if (coversShelf(windows))
-            Main.panel.add_style_class_name(MAXIMIZED_CLASS);
-        else
-            Main.panel.remove_style_class_name(MAXIMIZED_CLASS);
+        this._set(coversShelf(windows));
     }
 }
