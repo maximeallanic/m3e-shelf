@@ -5,11 +5,16 @@
 
 const centre = (start, size) => start + size / 2;
 const ratio = (before, after) => (after === 0 ? 1 : before / after);
+const finite = rect => ['x', 'y', 'width', 'height'].every(k => Number.isFinite(rect[k]));
 
 // The transform (pivot at the centre) that shows an actor laid out at `after` where `before` was. `shift` is a
 // translation an ancestor carries that `after` does not include (rects measured with get_transformed_extents already
 // include it: then none).
 export function flipTransform(before, after, shift = {x: 0, y: 0}) {
+    // A rect that is not a number (an actor read before it was allocated, or while it is destroyed) gives no transform:
+    // a NaN scale or translation would be handed to the allocation of the actor and of every ancestor.
+    if (!finite(before) || !finite(after))
+        return {scale_x: 1, scale_y: 1, translation_x: 0, translation_y: 0};
     return {
         scale_x: ratio(before.width, after.width),
         scale_y: ratio(before.height, after.height),
@@ -28,6 +33,8 @@ export function growSlide(before, after) {
 
 // Whether a rect change is worth a spring (sub-pixel rounding of a relayout is not).
 export function moved(before, after, epsilon = 0.5) {
+    if (!finite(before) || !finite(after))
+        return false;
     return ['x', 'y', 'width', 'height'].some(k => Math.abs(before[k] - after[k]) > epsilon);
 }
 

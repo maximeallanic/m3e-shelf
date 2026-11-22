@@ -12,6 +12,7 @@
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {SPRING, animationsOn, animer} from './motion.js';
+import {DestroyWatch} from './destroyWatch.js';
 import {bandHeight, flipTransform, growSlide, moved, remember} from './flipLogic.js';
 
 const IDENTITY = {scale_x: 1, scale_y: 1, translation_x: 0, translation_y: 0};
@@ -51,15 +52,28 @@ export class Morph {
         const box = dtp.panelBox;
         // Hidden (the hotseat over an app): nothing to morph from; if the shelf appears, it slides in (commit()).
         if (!box.visible || box.translation_y > 0)
-            return {dtp, hidden: true, rects: new Map(), ghosts: new Map(), box: null};
+            return {dtp, hidden: true, rects: new Map(), ghosts: new Map(), box: null, watch: new DestroyWatch([box])};
         const shown = elements(dtp);
-        return {
+        const before = {
             dtp,
             box: rectOf(box),
             hidden: false,
             rects: new Map(shown.map(a => [keyOf(a), rectOf(a)])),
             ghosts: new Map(shown.map(a => [keyOf(a), this._ghost(a)])),
+            watch: new DestroyWatch([box, dtp.taskbar._box]),
         };
+        // The taskbar rebuilt before the first frame laid out (new panel size, monitor change): the shelf seen above is
+        // gone, so are the clones of its icons; commit() finds the watch dead and plays nothing.
+        before.watch.onDead(() => this.discard(before));
+        return before;
+    }
+
+    // The snapshot will not be committed (nothing laid out, or its shelf is gone): its clones and its watch go.
+    discard(before) {
+        before?.watch?.release();
+        for (const ghost of before?.ghosts.values() ?? [])
+            ghost.destroy();
+        before?.ghosts.clear();
     }
 
     // Last, Invert, Play: to call on the first frame laid out after the change (the allocations are the new ones, the
@@ -68,6 +82,10 @@ export class Morph {
         if (!before)
             return;
         this._end();
+        // The taskbar of the snapshot is destroyed (relayout in between): nothing to animate, nothing to read.
+        if (before.watch && !before.watch.alive)
+            return;
+        before.watch?.release();
         const {dtp} = before;
         const box = dtp.panelBox;
         const run = {pending: 0, saved: new Map(), ghosts: [], clip: 0, clipped: new Map(), dtp, addedId: 0, hideId: 0};

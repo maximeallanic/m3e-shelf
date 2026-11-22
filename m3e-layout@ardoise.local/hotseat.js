@@ -148,9 +148,11 @@ export class Hotseat {
     _afterLayout(before) {
         const stage = global.stage;
         this._frame = stage.connect('prepare-frame', () => {
+            this._pending = null;
             this._cancelFrame();
             this._morph.commit(before);
         });
+        this._pending = before;
         // The settings changed nothing visible (nothing to lay out): the morph has nothing to play.
         this._frameTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
             this._frameTimer = 0;
@@ -159,7 +161,11 @@ export class Hotseat {
         });
     }
 
+    // A snapshot that never reached its first frame (a new change came, nothing was laid out, the extension ends) is
+    // discarded: its clones of the shelf's icons must not stay on the stage.
     _cancelFrame() {
+        this._morph.discard(this._pending);
+        this._pending = null;
         if (this._frame)
             global.stage.disconnect(this._frame);
         this._frame = 0;

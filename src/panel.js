@@ -809,12 +809,24 @@ export const Panel = GObject.registerClass(
       this.panelBox[isShown ? 'show' : 'hide']()
     }
 
+    // M3E: the signature of what the application icons are built from: their sizes and paddings come from the geometry and
+    // from the scale factor (and from settings, which reset the icons by their own handlers).
+    _iconsSignature() {
+      return JSON.stringify([this.geom, Utils.getScaleFactor()])
+    }
+
     _resetGeometry() {
+      const iconsBefore = this.geom && this._iconsSignature()
+
       this._setPanelBoxStyle()
       this.geom = this.getGeometry()
       this._maybeSetDockCss()
       this._setPanelPosition()
-      this.taskbar.resetAppIcons(true)
+
+      // Every change of the stage's theme (any extension loading a stylesheet, the icon theme, the colour scheme) comes
+      // here. The icons are rebuilt, without animation, only when what they are built from changed: a rebuild at each
+      // theme change destroyed the icon that was appearing or disappearing, and with it its animation.
+      if (iconsBefore !== this._iconsSignature()) this.taskbar.resetAppIcons(true)
       this.dynamicTransparency.updateExternalStyle()
 
       if (this.intellihide?.enabled) this.intellihide.reset()

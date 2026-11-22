@@ -27,6 +27,7 @@
  * Some code was also adapted from the upstream Gnome Shell source code.
  */
 
+import { LockHide } from './lockHide.js'
 import * as Overview from './overview.js'
 import * as Panel from './panel.js'
 import * as PanelSettings from './panelSettings.js'
@@ -106,6 +107,9 @@ export const PanelManager = class {
     }
 
     global.zorinTaskbar.panels = this.allPanels
+    // M3E: out of sight over the lock screen, sliding in after it (lockHide.js); before 'panels-created', so that no
+    // consumer sees the shelf pop up.
+    this._lockHide = new LockHide(this)
     global.zorinTaskbar.emit('panels-created')
 
     this._setDesktopIconsMargins()
@@ -319,6 +323,8 @@ export const PanelManager = class {
   }
 
   disable(reset) {
+    this._lockHide?.destroy(reset)
+    this._lockHide = null
     this.primaryPanel && this.overview.disable()
     this.proximityManager.destroy()
 
