@@ -14,7 +14,13 @@ export const SPRING = {
     reveal: 'DefaultSpatial',   // the hotseat appearing / leaving
     notification: {scale_x: 'DefaultSpatial', scale_y: 'DefaultSpatial', opacity: 'DefaultEffects'},   // an indicator appearing (400 ms in Chromium)
     notificationOut: {opacity: 'FastEffects'},   // an indicator leaving (100 ms)
-    lift: 'FastSpatial',        // the banner moving over an open bubble (Chromium's kMoveDown is 120 ms)
+    lift: 'FastSpatial',
+    // The pen menu (penMenu.js, penRing.js): items fly out of the press point on the spatial spring and fade in on the effects one;
+    // they leave on the fast pair; the drawing overlays fade.
+    ringIn: {translation_x: 'DefaultSpatial', translation_y: 'DefaultSpatial', scale_x: 'DefaultSpatial', scale_y: 'DefaultSpatial', opacity: 'DefaultEffects'},
+    ringOut: {translation_x: 'FastSpatial', translation_y: 'FastSpatial', scale_x: 'FastSpatial', scale_y: 'FastSpatial', opacity: 'FastEffects'},
+    overlay: {opacity: 'DefaultEffects'},
+    overlayOut: {opacity: 'FastEffects'},        // the banner moving over an open bubble (Chromium's kMoveDown is 120 ms)
 };
 
 // Animations enabled in the session (Settings > Accessibility > Reduce animation sets this off).

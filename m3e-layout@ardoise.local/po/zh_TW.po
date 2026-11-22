@@ -35,3 +35,47 @@ msgstr[0] "%s 則通知"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "通知、日曆與快速設定"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "註解"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "螢幕擷圖"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "擷取區域"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "筆記本"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "安裝筆記本應用程式"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "放大鏡"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "雷射筆"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "觸控筆工具"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "復原"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "清除"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "完成"

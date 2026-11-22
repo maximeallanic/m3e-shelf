@@ -38,3 +38,47 @@ msgstr[1] "%s ilmoitusta"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Ilmoitukset, kalenteri ja pika-asetukset"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Merkitse"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Kuvakaappaus"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Kaappaa alue"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Muistikirja"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Asenna muistikirjasovellus"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Suurennuslasi"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Laserosoitin"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Kynätyökalut"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Kumoa"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Tyhjennä"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Valmis"

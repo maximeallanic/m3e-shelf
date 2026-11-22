@@ -38,6 +38,7 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js'
 import * as Main from 'resource:///org/gnome/shell/ui/main.js'
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js'
 import * as Util from 'resource:///org/gnome/shell/misc/util.js'
+import { PenLongPress } from './penLongPress.js'
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js'
 import { EventEmitter } from 'resource:///org/gnome/shell/misc/signals.js'
 
@@ -1840,6 +1841,8 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
     this.actor.connect('touch-event', this._onTouchEvent.bind(this))
     this.actor.connect('clicked', this._onClicked.bind(this))
     this.actor.connect('popup-menu', this._onKeyboardPopupMenu.bind(this))
+    // M3E: a long press of the pen asks m3e-layout for its radial menu (penLongPress.js); the context menu stays for the rest.
+    this._pen = new PenLongPress(this.actor, () => dtpPanel.monitor?.index ?? 0)
 
     this._menu = null
     this._menuManager = new PopupMenu.PopupMenuManager(this.actor)
@@ -1876,7 +1879,7 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
   _onButtonPress(_actor, event) {
     let button = event.get_button()
     if (button == 1) {
-      this._setPopupTimeout()
+      if (!this._pen.press(event)) this._setPopupTimeout()
     } else if (button == 3) {
       this.popupMenu()
       return Clutter.EVENT_STOP
@@ -1970,6 +1973,7 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
   }
 
   destroy() {
+    this._pen.destroy()
     if (this._menu) {
       this._menu.close()
       this._menu.actor.destroy()

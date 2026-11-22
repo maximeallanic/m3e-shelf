@@ -41,3 +41,47 @@ msgstr[2] "%s paziņojumu"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Paziņojumi, kalendārs un ātrie iestatījumi"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Anotēt"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Ekrānuzņēmums"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Tvert apgabalu"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Piezīmju grāmatiņa"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Instalēt piezīmju lietotni"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Lupa"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Lāzera rādītājs"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Pildspalvas rīki"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Atsaukt"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Notīrīt"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Gatavs"

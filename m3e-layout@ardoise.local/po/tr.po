@@ -35,3 +35,47 @@ msgstr[0] "%s bildirim"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Bildirimler, takvim ve hızlı ayarlar"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Not al"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Ekran görüntüsü"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Bir bölgeyi yakala"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Not defteri"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Not defteri uygulaması kur"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Büyüteç"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Lazer işaretçi"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Kalem araçları"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Geri al"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Temizle"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Bitti"
