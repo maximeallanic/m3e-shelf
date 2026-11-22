@@ -2,28 +2,32 @@
 // Pure rules of the banners' placement and of the shelf's background state: node --test m3e-layout@ardoise.local/tests
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {POPUP_GAP, bubbleLift, bubbleTopOf, slideFrom} from '../bannerLogic.js';
+import {POPUP_GAP, bubbleLift, slideFrom} from '../bannerLogic.js';
 import {coversShelf} from '../maximizedLogic.js';
 
 test('Chromium keeps 8 between popups and a bubble (kMarginBetweenPopups on ChromeOS)', () => {
     assert.equal(POPUP_GAP, 8);
 });
 
-test('no bubble: the banner stays where it rests', () => {
-    assert.equal(bubbleLift({binBottom: 1026, bubbleTop: null}), 0);
+test('no obstacle: the banner stays where it rests', () => {
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [null, null]}), 0);
 });
 
-test('a bubble that stops short of the banner moves nothing', () => {
-    assert.equal(bubbleLift({binBottom: 600, bubbleTop: 700}), 0);
+test('an obstacle that stops short of the banner moves nothing', () => {
+    assert.equal(bubbleLift({binBottom: 600, obstacles: [{top: 700, gap: POPUP_GAP}]}), 0);
 });
 
 test('a bubble under the banner lifts it to a gap above the bubble', () => {
-    assert.equal(bubbleLift({binBottom: 1026, bubbleTop: 700}), 692 - 1026);
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [{top: 700, gap: POPUP_GAP}]}), 692 - 1026);
 });
 
-test('the topmost of several bubbles counts', () => {
-    assert.equal(bubbleTopOf([null, 700, 650]), 650);
-    assert.equal(bubbleTopOf([null, null]), null);
+test('the shelf at the work area\'s bottom moves nothing, a hotseat above it lifts the banner over it', () => {
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [{top: 1032, gap: 6}]}), 0);
+    assert.equal(bubbleLift({binBottom: 1074, obstacles: [{top: 1024, gap: 6}]}), -56);
+});
+
+test('the highest obstacle decides', () => {
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [{top: 1024, gap: 6}, {top: 700, gap: 8}]}), 692 - 1026);
 });
 
 test('the slide comes from the anchored edge: right in LTR, left in RTL', () => {

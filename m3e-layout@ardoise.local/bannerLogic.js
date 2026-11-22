@@ -9,13 +9,14 @@
 // (NotifierCollisionHandler::CalculateBaselineOffset: bubble height + kMarginBetweenPopups).
 export const POPUP_GAP = 8;
 
-// How far up a banner must move so that its bottom edge stands POPUP_GAP above the top of an open bubble (0 when it
-// already clears it). Positions are stage coordinates; `binBottom` is where the banner rests, `bubbleTop` the top of
-// the bubble (null: no bubble open).
-export function bubbleLift({binBottom, bubbleTop, gap = POPUP_GAP}) {
-    if (bubbleTop === null || bubbleTop === undefined)
+// How far up a banner must move so that its bottom edge clears every obstacle by that obstacle's gap (0 when it already
+// does). Positions are stage coordinates; `binBottom` is where the banner rests; `obstacles`: [{top, gap} | null], the
+// top of an open bubble or of the hotseat and the gap to keep above it.
+export function bubbleLift({binBottom, obstacles}) {
+    const rooms = obstacles.filter(Boolean).map(o => o.top - o.gap);
+    if (rooms.length === 0)
         return 0;
-    const room = bubbleTop - gap;
+    const room = Math.min(...rooms);
     return binBottom > room ? room - binBottom : 0;
 }
 
@@ -25,10 +26,4 @@ export function bubbleLift({binBottom, bubbleTop, gap = POPUP_GAP}) {
 // slide from the inside. Here the slide always comes from the edge the banner is anchored to, so RTL mirrors it.
 export function slideFrom({width, rtl}) {
     return rtl ? -width : width;
-}
-
-// The topmost visible bubble: the smallest `top` of the open ones (null when none).
-export function bubbleTopOf(tops) {
-    const open = tops.filter(t => t !== null && t !== undefined);
-    return open.length ? Math.min(...open) : null;
 }
