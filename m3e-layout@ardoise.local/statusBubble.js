@@ -192,7 +192,10 @@ export class StatusBubble {
         const bound = a => a.get_preferred_height(-1)[1] + margins(a);
         const others = bound(bin) + bound(this._gridSlot()) + margins(messages);
         const max = listMax({available, others});
-        const css = max === null ? null : Math.floor(max / scale);
+        // St's max-height bounds the content box: the list's own padding and border come on top of it.
+        const listNode = messages.get_theme_node();
+        const frame = listNode.get_vertical_padding() + listNode.get_border_width(St.Side.TOP) + listNode.get_border_width(St.Side.BOTTOM);
+        const css = max === null ? null : Math.max(0, Math.floor((max - frame) / scale));
         if (css === this._lastMax)
             return;
         this._lastMax = css;
