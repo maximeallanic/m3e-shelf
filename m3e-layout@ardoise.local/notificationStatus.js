@@ -31,7 +31,7 @@ const DND_ICON = 'notifications-disabled-symbolic';
 const FALLBACK_ICON = 'dialog-information-symbolic';   // a notification without an icon of its own nor its source's
 
 export class NotificationStatus {
-    // `t`: {gettext, ngettext} of the extension's catalog.
+    // `t`: {_, ngettext} of the extension's catalog.
     constructor(t) {
         this._t = t;
         this._tag = localeTag(GLib.get_language_names()[0]);

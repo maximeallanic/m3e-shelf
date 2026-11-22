@@ -74,7 +74,7 @@ test('digits are the locale\'s', () => {
     assert.equal(formatNumber(3, 'not a tag !!'), formatNumber(3));
 });
 
-const t = {gettext: s => s, ngettext: (one, other, k) => (k === 1 ? one : other)};
+const t = {_: s => s, ngettext: (one, other, k) => (k === 1 ? one : other)};
 
 test('the accessible name states the count with the catalog\'s plural, in the locale\'s digits', () => {
     assert.equal(accessibleName(plan({notifications: many(1), ...wide}), [], t, 'en'), '1 notification');

@@ -95,7 +95,7 @@ export default class LayoutSwitch extends Extension {
         this._hotseat ??= new Hotseat({settings: this._shelfSettings(), saved: this._settings});
         this._banners ??= new BannerPlacement();
         this._background ??= new ShelfBackground();
-        this._status ??= new NotificationStatus({gettext: s => this.gettext(s), ngettext: (a, b, n) => this.ngettext(a, b, n)});
+        this._status ??= new NotificationStatus({_: s => this.gettext(s), ngettext: (a, b, n) => this.ngettext(a, b, n)});
     }
 
     _dropHotseat() {

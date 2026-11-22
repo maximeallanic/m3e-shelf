@@ -58,11 +58,11 @@ export function joinList(items, tag) {
     }
 }
 
-// The accessible name (the count in words, through the catalog's plural forms). `t`: {ngettext, gettext}; `titles`:
+// The accessible name (the count in words, through the catalog's plural forms). `t`: {ngettext, _}; `titles`:
 // the icons' notification titles.
 export function accessibleName(state, titles, t, tag) {
     if (state.dnd)
-        return t.gettext('Do not disturb');
+        return t._('Do not disturb');
     const parts = [];
     if (state.icons.length > 0)
         parts.push(t.ngettext('%s important notification', '%s important notifications', state.icons.length)
