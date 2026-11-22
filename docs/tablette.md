@@ -8,7 +8,7 @@ Bench: `bench/run-tablet.sh` (nested Shell, scenario `tablet`), captures in `doc
 * **Hotseat.** While tablet mode is on (the `m3e-tablet` class tablet-mode puts on `uiGroup`) and the shelf runs, the
   shelf's own settings are rewritten (`hotseatPreset.js`) and put back on leaving (snapshot in the key
   `hotseat-saved`, so a crash or a session restart inside tablet mode restores them at next start):
-  taller shelf (72 instead of 48), icons grow with it, the launcher button leaves (the home gesture replaces it), the
+  taller shelf (56 instead of 48: Chromium hotseat, buttons 56 with 44 icons), icons grow with it, the launcher button leaves (the home gesture replaces it), the
   status area stays at the right. `intellihide` hides it over an app (windows are always maximized in tablet mode) and
   shows it on the home screen (overview). `uiGroup` carries `m3e-hotseat` while it is on: hook for the style sheet
   (transparent background on the home screen).
@@ -61,7 +61,7 @@ a 60 Hz display: only the cost columns carry over to the real machine.
 
 Checks in the same file: no leftover transform/opacity on the shelf's elements after on, after off, with animations off,
 and at the end; the work area back to 1032 px high after the hotseat leaves (the layout manager's struts are asked again once the slide is at rest); the shelf's keys (`panel-sizes`, `intellihide`, `panel-element-positions`) identical before, after off and
-at the end; swipe from the bottom edge (touchscreen) pulls the hidden hotseat up under the finger (translation 72 -> 1 px
+at the end; swipe from the bottom edge (touchscreen) pulls the hidden hotseat up under the finger (translation 56 -> 1 px
 during the drag), a short swipe reveals and holds it then it hides again, a long swipe opens the overview with the
 hotseat shown. Max cost 34 ms on tablet on is the frame that builds the new layout (taskbar relayout + stylesheet
 change under the capture): to be looked at on the device.

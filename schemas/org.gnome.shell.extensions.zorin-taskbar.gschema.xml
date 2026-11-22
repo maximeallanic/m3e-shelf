@@ -90,6 +90,31 @@
       <summary>Panel size (Deprecated)</summary>
       <description>Set the size of the panel.</description>
     </key>
+    <key type="i" name="appicon-padding">
+      <default>8</default>
+      <summary>Padding around an application icon</summary>
+      <description>Space between an application button's edge and its icon, in pixels (the icon is the panel size minus twice this). m3e: ChromeOS shelf (6 on a 48 px shelf = 36 px icons).</description>
+    </key>
+    <key type="i" name="appicon-margin">
+      <default>4</default>
+      <summary>Margin on each side of an application button</summary>
+      <description>Space on each side of an application button, in pixels: the gap between two buttons is twice this. m3e: ChromeOS shelf button spacing of 8 px.</description>
+    </key>
+    <key type="i" name="showapps-button-size">
+      <default>0</default>
+      <summary>Size of the show applications button</summary>
+      <description>Side of the launcher button, in pixels; 0 sizes it like an application button. m3e: ChromeOS shelf control size.</description>
+    </key>
+    <key type="i" name="showapps-icon-size">
+      <default>0</default>
+      <summary>Size of the show applications icon</summary>
+      <description>Side of the launcher glyph, in pixels; 0 uses the application icon size.</description>
+    </key>
+    <key type="s" name="showapps-glyph">
+      <default>''</default>
+      <summary>Glyph of the show applications button</summary>
+      <description>Name of a symbolic icon shipped in the extension's icons directory (without -symbolic.svg), or empty for the application grid icon of the icon theme.</description>
+    </key>
     <key name="dot-style-focused" enum="org.gnome.shell.extensions.zorin-taskbar.dotStyle">
       <default>'CILIORA'</default>
       <summary>Style of the running indicator (focused)</summary>

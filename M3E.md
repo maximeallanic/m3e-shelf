@@ -49,6 +49,18 @@ Dash to Dock stays the dock and Zorin Taskbar stays disabled. The preset is `m3e
   FLIP and capture clip are skipped (the bar is at the bottom; its morph is the hotseat's, `docs/tablette.md`).
 * `integration/ombres-detached-panelbox.patch` (`ombres/extension.js`): `_place()` threw while the shelf moves panelBox.
 
+## Geometry (fidelity to the ChromeOS shelf)
+
+Numbers are Chromium's `ash::ShelfConfig` in clamshell (dense: the clamshell shelf always is), reference table and citations in
+`docs/etat/rapports/2026-11-22-shelf-fidelity.md` of post-install's repository. The taskbar fork got schema keys for them
+(defaults = upstream): `appicon-padding` (8; ChromeOS 6: icon 36 in a 48 button), `appicon-margin` (4: 8 between buttons),
+`showapps-button-size` / `showapps-icon-size` (0 = like an app; ChromeOS launcher 36 / glyph 20), `showapps-glyph` (empty = the
+icon theme's grid; `m3e-launcher-everything` = the launcher key's glyph, `m3e-launcher-ring` = the classic ring; files in
+`img/`, Chromium BSD notice in `img/LICENSE.chromium`). `presets.js` / `hotseatPreset.js` write them; each number is a token
+(`component.shelf.*`) checked by lint L12 and `delivery/shelf_build.sh` (`contract/lint/shelf_preset.py`). The running
+indicator is the round-capped line of ChromeOS (CILIORA, width / colour / offset from the stylesheet, `.focused` on the
+foreground app's icon).
+
 ## Tablet mode (hotseat)
 
 `m3e-layout` turns the shelf into the ChromeOS hotseat while tablet mode is on, morphs it with M3E springs and plays the

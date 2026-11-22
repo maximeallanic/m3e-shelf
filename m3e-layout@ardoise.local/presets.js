@@ -28,7 +28,17 @@ export const CHROMEOS = {
     'panel-positions': ['s', '{}'],
     'panel-lengths': ['s', '{}'],
     'panel-sizes': ['s', '{}'],
+    // Geometry of Chromium's ash::ShelfConfig (clamshell, dense): shelf 48, app button 48 with a 36 icon (padding 6), 8 between
+    // buttons (margin 4 on each side), launcher button 36 with its 20 glyph. Each number is a token of the theme
+    // (component.shelf.*, contract/tokens/shelf.json); lint L12 and delivery/shelf_build.sh check them.
     'panel-size': ['i', 48],
+    'appicon-padding': ['i', 6],
+    'appicon-margin': ['i', 4],
+    'showapps-button-size': ['i', 36],
+    'showapps-icon-size': ['i', 20],
+    // The glyph of the launcher key ("Everything button", ash/resources/vector_icons/campbell_hero.icon); the classic
+    // ring of older keyboards is m3e-launcher-ring (img/ of the taskbar).
+    'showapps-glyph': ['s', 'm3e-launcher-everything'],
     'stockgs-keep-top-panel': ['b', false],
     'stockgs-keep-dash': ['b', false],
     'show-favorites': ['b', true],
@@ -38,7 +48,7 @@ export const CHROMEOS = {
     'group-apps-use-launchers': ['b', false],
     'multi-monitors': ['b', false],
     'dot-style-focused': ['s', 'CILIORA'],
-    'dot-style-unfocused': ['s', 'DOTS'],
+    'dot-style-unfocused': ['s', 'CILIORA'],
     'click-action': ['s', 'CYCLE-MIN'],
     'activate-single-window': ['b', true],
     'intellihide': ['b', false],
