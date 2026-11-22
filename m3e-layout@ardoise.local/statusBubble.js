@@ -87,10 +87,8 @@ export class StatusBubble {
 
         // What the clock menu did when it opened: today selected.
         this._ids.push([menu, menu.connect('open-state-changed', (_m, open) => {
-            if (open) {
-                this._slack = 0;
+            if (open)
                 this._opened();
-            }
             this._queueFit();
         })]);
         for (const actor of [bin, messages, menu._grid, box])
@@ -187,20 +185,14 @@ export class StatusBubble {
             available = contentLimit({workAreaHeight: area.height, gap: GAP, chrome}) -
                 (node.get_vertical_padding() + node.get_border_width(St.Side.TOP) + node.get_border_width(St.Side.BOTTOM));
         }
-        const margins = a => {
-            const n = a.get_theme_node();
-            return n.get_margin(St.Side.TOP) + n.get_margin(St.Side.BOTTOM);
-        };
-        const bound = a => a.get_preferred_height(-1)[1] + margins(a);
-        const slot = this._gridSlot();
-        // What the popup could not give (its own clamp to the monitor is below the card's max-height): taken off the list, which yields first.
-        const deficit = Math.max(0, bin.get_preferred_height(-1)[1] - bin.height) + Math.max(0, slot.get_preferred_height(-1)[1] - slot.height);
-        this._slack = (this._slack ?? 0) + deficit;
-        const others = bound(bin) + bound(slot) + margins(messages) + this._slack;
+        // Clutter's preferred height of an actor already includes its margins.
+        const bound = a => a.get_preferred_height(-1)[1];
+        const others = bound(bin) + bound(this._gridSlot());
         const max = listMax({available, others});
-        // St's max-height bounds the content box: the list's own padding and border come on top of it.
+        // St's max-height bounds the content box: the list's own padding, border and margins come on top of it.
         const listNode = messages.get_theme_node();
-        const frame = listNode.get_vertical_padding() + listNode.get_border_width(St.Side.TOP) + listNode.get_border_width(St.Side.BOTTOM);
+        const frame = listNode.get_vertical_padding() + listNode.get_border_width(St.Side.TOP) + listNode.get_border_width(St.Side.BOTTOM) +
+            listNode.get_margin(St.Side.TOP) + listNode.get_margin(St.Side.BOTTOM);
         const css = max === null ? null : Math.max(0, Math.floor((max - frame) / scale));
         if (css === this._lastMax)
             return;
