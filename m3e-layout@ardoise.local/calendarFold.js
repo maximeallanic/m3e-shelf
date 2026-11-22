@@ -20,6 +20,7 @@ import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import St from 'gi://St';
 
 import {animer, animationsOn, SPRING} from './motion.js';
 import {foldDelta, weekRow} from './calendarFoldLogic.js';
@@ -99,7 +100,9 @@ export class CalendarFold {
             this._reset();
             return true;
         }
-        const h1 = cal.get_preferred_height(-1)[1];
+        // Clutter's preferred height includes the margins; the height set here is the allocation's, without them.
+        const node = cal.get_theme_node();
+        const h1 = cal.get_preferred_height(-1)[1] - node.get_margin(St.Side.TOP) - node.get_margin(St.Side.BOTTOM);
         cal.set({clip_to_allocation: true, height: h1 - this.delta()});
         for (const a of this._kept)
             a.translation_y = -shift;
