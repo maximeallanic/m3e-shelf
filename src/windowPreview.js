@@ -45,7 +45,7 @@ const MAX_TRANSLATION = 40
 const HEADER_HEIGHT = 38
 const MAX_CLOSE_BUTTON_SIZE = 30
 const MIN_DIMENSION = 100
-const FOCUSED_COLOR_OFFSET = 24
+const FOCUSED_CLASS = 'preview-focused'
 const FADE_SIZE = 36
 const PEEK_INDEX_PROP = '_dtpPeekInitialIndex'
 const WINDOW_WS_CHANGED = 'peekedWindowWorkspaceChanged'
@@ -60,7 +60,8 @@ const WINDOW_PREVIEW_ASPECT_RATIO_Y = 9
 const WINDOW_PREVIEW_FIXED_Y = true
 const WINDOW_PREVIEW_PADDING = 8
 const ENTER_PEEK_MODE_TIMEOUT = 500
-const PEEK_MODE_OPACITY = 40
+const SCRIM_CLASS = 'm3e-preview-scrim'
+const SCRIM_ON_CLASS = 'm3e-preview-scrim-on'
 
 let headerHeight = 0
 let alphaBg = 0
@@ -177,6 +178,7 @@ export const PreviewMenu = GObject.registerClass(
       this._signalsHandler.destroy()
 
       this.close(true)
+      this._destroyScrim()
 
       Main.layoutManager.untrackChrome(this.menu)
       Main.layoutManager.removeChrome(this)
@@ -734,15 +736,12 @@ export const PreviewMenu = GObject.registerClass(
       let windowWorkspace = isAppSpread
         ? currentWorkspace
         : window.get_workspace()
-      let focusWindow = () =>
-        this._focusMetaWindow(PEEK_MODE_OPACITY, window)
+      let focusWindow = () => this._focusMetaWindow(window)
 
       this._restorePeekedWindowStack()
 
       if (this._peekedWindow && windowWorkspace != currentWorkspace) {
-        currentWorkspace
-          .list_windows()
-          .forEach((mw) => this.animateWindowOpacity(mw, null, 255))
+        this._undim(true)
       }
 
       this._peekedWindow = window
@@ -774,9 +773,11 @@ export const PreviewMenu = GObject.registerClass(
           !stayHere &&
           this.peekInitialWorkspaceIndex != Utils.getCurrentWorkspace().index()
 
+        let peeked = this._peekedWindow
+
         this._signalsHandler.removeWithLabel(WINDOW_WS_CHANGED)
-        this._restorePeekedWindowStack()
-        this._focusMetaWindow(255, window, immediate, true)
+        // The peeked window stays raised while the scrim fades out, and goes back to its place once the scrim is gone.
+        this._undim(immediate, () => this._restorePeekedWindowStack(peeked))
         this._peekedWindow = null
 
         if (!stayHere) {
@@ -808,63 +809,120 @@ export const PreviewMenu = GObject.registerClass(
       }
     }
 
-    _focusMetaWindow(dimOpacity, window, immediate, ignoreFocus) {
-      let isAppSpread = !Main.sessionMode.hasWorkspaces
-      let windows = isAppSpread
-        ? Utils.getAllMetaWindows()
-        : (
-            window?.get_workspace() || Utils.getCurrentWorkspace()
-          ).list_windows()
+    // The peeked window is raised and the others stay as they are, visible, under a scrim that goes dark by the theme's
+    // component.shelf.preview-dim (15-shelf.css: .m3e-preview-scrim; the colour and its transition are the sheet's). The
+    // scrim lives in the window group, right under the peeked window, so it dims every other window of every monitor
+    // and nothing above the window group (the shelf, the bars).
+    _focusMetaWindow(window) {
+      let wa = window.get_compositor_private()
 
-      windows.forEach((mw) => {
-        let wa = mw.get_compositor_private()
-        let isFocused = !ignoreFocus && mw == window
+      if (!wa) return
 
-        if (wa) {
-          if (isFocused) {
-            mw[PEEK_INDEX_PROP] = wa.get_parent().get_children().indexOf(wa)
-            wa.get_parent().set_child_above_sibling(wa, null)
-          }
+      // A window left raised by a scrim still fading goes back to its place first.
+      if (this._onScrimGone) {
+        let restore = this._onScrimGone
 
-          if (isFocused && mw.minimized) {
-            wa.show()
-          }
+        this._onScrimGone = null
+        restore()
+      }
 
-          this.animateWindowOpacity(
-            mw,
-            wa,
-            isFocused ? 255 : dimOpacity,
-            immediate,
-          )
-        }
+      // The index among the windows, the scrim not counted (it is destroyed before the stack is restored).
+      window[PEEK_INDEX_PROP] = wa
+        .get_parent()
+        .get_children()
+        .filter((c) => c != this._scrim)
+        .indexOf(wa)
+      wa.get_parent().set_child_above_sibling(wa, null)
+
+      if (window.minimized) {
+        wa.show()
+      }
+
+      this._dimBelow(wa)
+    }
+
+    _dimBelow(windowActor) {
+      let parent = windowActor.get_parent()
+
+      if (this._scrimTimeoutId) {
+        GLib.source_remove(this._scrimTimeoutId)
+        this._scrimTimeoutId = 0
+      }
+
+      if (!this._scrim) {
+        this._scrim = new St.Widget({
+          style_class: SCRIM_CLASS,
+          reactive: false,
+          width: global.stage.width,
+          height: global.stage.height,
+        })
+        parent.add_child(this._scrim)
+        // The off state is styled before the class comes on, so that St has a colour to fade from.
+        this._scrim.get_theme_node()
+      } else if (this._scrim.get_parent() != parent) {
+        this._scrim.get_parent()?.remove_child(this._scrim)
+        parent.add_child(this._scrim)
+      }
+
+      parent.set_child_below_sibling(this._scrim, windowActor)
+      this._scrim.add_style_class_name(SCRIM_ON_CLASS)
+    }
+
+    _undim(immediate, onGone) {
+      let scrim = this._scrim
+
+      if (!scrim) {
+        if (onGone) onGone()
+        return
+      }
+
+      this._onScrimGone = onGone
+
+      if (this._scrimTimeoutId) {
+        GLib.source_remove(this._scrimTimeoutId)
+        this._scrimTimeoutId = 0
+      }
+
+      scrim.remove_style_class_name(SCRIM_ON_CLASS)
+
+      let duration = immediate ? 0 : scrim.get_theme_node().get_transition_duration()
+
+      if (!duration) {
+        this._destroyScrim()
+        return
+      }
+
+      this._scrimTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, duration, () => {
+        this._scrimTimeoutId = 0
+        this._destroyScrim()
+        return GLib.SOURCE_REMOVE
       })
     }
 
-    animateWindowOpacity(metaWindow, windowActor, opacity, immediate) {
-      windowActor = windowActor || metaWindow.get_compositor_private()
-
-      if (windowActor && !metaWindow.minimized) {
-        let tweenOpts = getTweenOpts({ opacity })
-
-        if (immediate && !metaWindow.is_on_all_workspaces()) {
-          tweenOpts.time = 0
-        }
-
-        Utils.animateWindowOpacity(windowActor, tweenOpts)
+    _destroyScrim() {
+      if (this._scrimTimeoutId) {
+        GLib.source_remove(this._scrimTimeoutId)
+        this._scrimTimeoutId = 0
       }
+
+      this._scrim?.destroy()
+      this._scrim = null
+
+      let onGone = this._onScrimGone
+
+      this._onScrimGone = null
+      if (onGone) onGone()
     }
 
-    _restorePeekedWindowStack() {
-      let windowActor = this._peekedWindow
-        ? this._peekedWindow.get_compositor_private()
-        : null
+    _restorePeekedWindowStack(window = this._peekedWindow) {
+      let windowActor = window ? window.get_compositor_private() : null
 
       if (windowActor) {
-        if (Object.hasOwn(this._peekedWindow, PEEK_INDEX_PROP)) {
+        if (Object.hasOwn(window, PEEK_INDEX_PROP)) {
           let parent = windowActor.get_parent()
 
           if (parent) {
-            let savedIndex = this._peekedWindow[PEEK_INDEX_PROP]
+            let savedIndex = window[PEEK_INDEX_PROP]
             let maxIndex = parent.get_n_children() - 1
             parent.set_child_at_index(
               windowActor,
@@ -872,10 +930,10 @@ export const PreviewMenu = GObject.registerClass(
             )
           }
 
-          delete this._peekedWindow[PEEK_INDEX_PROP]
+          delete window[PEEK_INDEX_PROP]
         }
 
-        if (this._peekedWindow.minimized) {
+        if (window.minimized) {
           windowActor.hide()
         }
       }
@@ -1073,10 +1131,11 @@ export const Preview = GObject.registerClass(
 
     setFocus(focused) {
       this._hideOrShowCloseButton(!focused)
-      setStyle(
-        this,
-        this._getBackgroundColor(FOCUSED_COLOR_OFFSET, focused ? '-' : 0),
-      )
+
+      // The state layer is the sheet's (.preview-container:hover and .preview-focused, 15-shelf.css): an inline background
+      // computed from the tooltip's colour painted a tooltip-coloured block over the menu and beat the sheet's rule.
+      if (focused) this.add_style_class_name(FOCUSED_CLASS)
+      else this.remove_style_class_name(FOCUSED_CLASS)
 
       if (focused) {
         this._previewMenu.ensureVisible(this)
@@ -1230,29 +1289,6 @@ export const Preview = GObject.registerClass(
           getTweenOpts({ opacity: hide ? 0 : 255 }),
         )
       }
-    }
-
-    _getBackgroundColor(offset, alpha) {
-      return (
-        'background-color: ' +
-        this._getRgbaColor(offset, alpha) +
-        'transition-duration:' +
-        this._previewMenu.panel.dynamicTransparency.animationDuration
-      )
-    }
-
-    _getRgbaColor(offset, alpha) {
-      alpha = Math.abs(alpha)
-
-      if (isNaN(alpha)) {
-        alpha = alphaBg
-      }
-
-      return Utils.getrgbaColor(
-        this._previewMenu._getThemeBackground(),
-        alpha,
-        offset,
-      )
     }
 
     _addClone(newCloneBin, animateSize) {
