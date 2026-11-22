@@ -1926,7 +1926,9 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
     this._pen.destroy()
     if (this._menu) {
       this._menu.close()
-      this._menu.actor.destroy()
+      // The menu, not only its actor: PopupMenu.destroy () also drops the system-modal-opened handler that would close a
+      // destroyed menu the next time the screenshot UI opens.
+      this._menu.destroy()
       this._menu = null
     }
 
