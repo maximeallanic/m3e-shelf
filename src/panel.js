@@ -674,6 +674,15 @@ export const Panel = GObject.registerClass(
       })
     }
 
+    _updateIconGeometry() {
+      for (const container of this.taskbar._getTaskbarIcons())
+        container.child?._delegate?._setAppIconPadding?.()
+
+      this.taskbar._adjustIconSize()
+      this.taskbar.updateShowAppsIcon()
+      this.taskbar._box.queue_relayout()
+    }
+
     _bindSettingsChanges() {
       let isVertical = this.geom.vertical
 
@@ -689,6 +698,18 @@ export const Panel = GObject.registerClass(
             PanelSettings.clearCache(settingChanged)
             this._resetGeometry()
           },
+        ],
+        [
+          // M3E: geometry of the application buttons and of the launcher.
+          SETTINGS,
+          [
+            'changed::appicon-padding',
+            'changed::appicon-margin',
+            'changed::showapps-button-size',
+            'changed::showapps-icon-size',
+            'changed::showapps-glyph',
+          ],
+          () => this._updateIconGeometry(),
         ],
         [
           SETTINGS,

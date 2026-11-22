@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+  <!-- ChromeOS launcher glyph of the classic launcher key: a ring of outer radius 7 and thickness 1.5 on a 20 x 20 canvas,
+       as ash/shelf/home_button.cc (ButtonImageView::OnPaint, ring_outer_radius_dp 7, ring_thickness_dp 1.5) of Chromium
+       draws it (BSD 3-clause licence, see LICENSE.chromium in this directory). Symbolic: recoloured by the Shell. -->
+  <circle cx="10" cy="10" r="6.25" fill="none" stroke="#bebebe" stroke-width="1.5"/>
+</svg>

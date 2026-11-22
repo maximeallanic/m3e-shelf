@@ -51,8 +51,10 @@ export var hotkeyAppNumbers = {}
 export const DASH_ANIMATION_TIME = 0.2 // Dash.DASH_ANIMATION_TIME is now private
 const DASH_ITEM_HOVER_TIMEOUT = 0.3 // Dash.DASH_ITEM_HOVER_TIMEOUT is now private
 export const MIN_ICON_SIZE = 4
-export const APPICON_MARGIN = 4
-export const APPICON_PADDING = 8
+// M3E: the geometry of an application button is configurable (schema keys appicon-padding, appicon-margin), the defaults
+// being the upstream constants; m3e-layout's ChromeOS preset sets the shelf's.
+export const appIconMargin = () => SETTINGS.get_int('appicon-margin')
+export const appIconPadding = () => SETTINGS.get_int('appicon-padding')
 
 const T1 = 'ensureAppIconVisibilityTimeout'
 const T2 = 'showLabelTimeout'
@@ -246,7 +248,7 @@ export const Taskbar = class extends EventEmitter {
 
     this._showAppsIcon.childScale = 1
     this._showAppsIcon.childOpacity = 255
-    this._showAppsIcon.icon.setIconSize(this.iconSize)
+    this._showAppsIcon.icon.setIconSize(this._showAppsIconSize())
     this._hookUpLabel(this._showAppsIcon, this._showAppsIconWrapper)
 
     this._container.add_child(new St.Widget({ width: 0, reactive: false }))
@@ -806,9 +808,21 @@ export const Taskbar = class extends EventEmitter {
     }
   }
 
+  _showAppsIconSize() {
+    return this._showAppsIconWrapper.showAppsIconSize(this.iconSize)
+  }
+
+  // M3E: the launcher's own size and glyph, applied when their keys change (the application icons' size follows
+  // _adjustIconSize).
+  updateShowAppsIcon() {
+    const icon = this._showAppsIcon.icon
+    this._showAppsIconWrapper.setShowAppsPadding()
+    icon._createIconTexture(this._showAppsIconSize())
+  }
+
   _adjustIconSize() {
     let panelSize = this.dtpPanel.geom.iconSize / Utils.getScaleFactor()
-    let availSize = panelSize - APPICON_PADDING * 2
+    let availSize = panelSize - appIconPadding() * 2
     let minIconSize = MIN_ICON_SIZE + (panelSize % 2)
 
     if (availSize == this.iconSize) return
@@ -830,7 +844,11 @@ export const Taskbar = class extends EventEmitter {
 
       // Set the new size immediately, to keep the icons' sizes
       // in sync with this.iconSize
-      icon.setIconSize(this.iconSize)
+      icon.setIconSize(
+        icon === this._showAppsIcon.icon
+          ? this._showAppsIconSize()
+          : this.iconSize,
+      )
 
       // Don't animate the icon size change when the overview
       // is transitioning, or when initially filling

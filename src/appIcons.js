@@ -638,7 +638,7 @@ export const TaskbarAppIcon = GObject.registerClass(
 
     _setAppIconPadding() {
       const padding = getIconPadding(this.dtpPanel)
-      const margin = Taskbar.APPICON_MARGIN
+      const margin = Taskbar.appIconMargin()
       let vertical = this.dtpPanel.geom.vertical
 
       this.set_style(
@@ -669,6 +669,8 @@ export const TaskbarAppIcon = GObject.registerClass(
 
         // We want to keep the item hovered while the menu is up
         this._menu.blockSourceEvents = true
+        // M3E: the theme gives the shelf's context menus Chromium's corner (15-shelf.css).
+        this._menu._boxPointer.add_style_class_name('m3e-shelf-app-menu')
 
         Main.uiGroup.add_child(this._menu.actor)
         this._menuManager.addMenu(this._menu)
@@ -756,6 +758,9 @@ export const TaskbarAppIcon = GObject.registerClass(
           () => {
             if (isFocused) this.add_style_class_name('focused')
             else this.remove_style_class_name('focused')
+            // M3E: the indicator's look (width, colour) depends on the class, redraw it.
+            this._focusedDots?.queue_repaint()
+            this._unfocusedDots?.queue_repaint()
           },
         ])
 
@@ -1110,6 +1115,12 @@ export const TaskbarAppIcon = GObject.registerClass(
       return height > 0 ? height : DOT_SIZE * Utils.getScaleFactor()
     }
 
+    // M3E: the CSS `margin-bottom` of the running dot lifts the indicator off the button's edge (ChromeOS draws it 2 px
+    // above the shelf's edge: ash/shelf/shelf_app_button.cc, kStatusIndicatorRadiusDip + offset).
+    _getRunningIndicatorOffset() {
+      return this._dot.get_theme_node().get_margin(St.Side.BOTTOM)
+    }
+
     _getRunningIndicatorColor(isFocused) {
       let color
       const fallbackColor = new Utils.ColorUtils.Color({
@@ -1151,7 +1162,7 @@ export const TaskbarAppIcon = GObject.registerClass(
 
       if (isHorizontalDots) {
         if (position == DOT_POSITION.BOTTOM) {
-          startY = areaHeight - size
+          startY = areaHeight - size - this._getRunningIndicatorOffset()
         }
       } else {
         areaSize = areaHeight
@@ -1655,7 +1666,7 @@ export function cssHexTocssRgba(cssHex, opacity) {
 
 export function getIconPadding(dtpPanel) {
   let panelSize = dtpPanel.geom.innerSize
-  let padding = Taskbar.APPICON_PADDING
+  let padding = Taskbar.appIconPadding()
   let availSize = panelSize - Taskbar.MIN_ICON_SIZE - (panelSize % 2)
 
   if (padding * 2 > availSize) {
@@ -1838,8 +1849,19 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
     Taskbar.extendDashItemContainer(this.realShowAppsIcon)
 
     this.realShowAppsIcon.icon.createIcon = function (size) {
+      // M3E: the glyph is one shipped in img/ (key showapps-glyph, e.g. the ChromeOS launcher glyph), the icon theme's
+      // application grid icon when the key is empty.
+      const glyph = SETTINGS.get_string('showapps-glyph')
+      const source = glyph
+        ? {
+            gicon: Gio.FileIcon.new(
+              Gio.File.new_for_path(`${EXTENSION_PATH}/img/${glyph}-symbolic.svg`),
+            ),
+          }
+        : { icon_name: 'view-app-grid-symbolic' }
+
       this._iconActor = new St.Icon({
-        icon_name: 'view-app-grid-symbolic',
+        ...source,
         icon_size: size,
         style_class: 'show-apps-icon',
         track_hover: true,
@@ -1879,8 +1901,19 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
     this.emit('menu-state-changed', false)
   }
 
+  // M3E: size of the launcher glyph (key showapps-icon-size, the application icon size when 0) and the padding that
+  // makes its button showapps-button-size wide (the application button's padding when 0).
+  showAppsIconSize(appIconSize) {
+    return SETTINGS.get_int('showapps-icon-size') || appIconSize
+  }
+
   setShowAppsPadding() {
-    let padding = getIconPadding(this.realShowAppsIcon._dtpPanel)
+    const button = SETTINGS.get_int('showapps-button-size')
+    const icon = SETTINGS.get_int('showapps-icon-size')
+    let padding =
+      button > 0 && icon > 0
+        ? (button - icon) / 2
+        : getIconPadding(this.realShowAppsIcon._dtpPanel)
 
     this.actor.set_style(
       'padding:' + padding + 'px;',
@@ -1893,6 +1926,7 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
         this.realShowAppsIcon,
         this.realShowAppsIcon._dtpPanel,
       )
+      this._menu._boxPointer.add_style_class_name('m3e-shelf-app-menu')
       this._menu.connect('open-state-changed', (menu, isPoppedUp) => {
         if (!isPoppedUp) this._onMenuPoppedDown()
       })

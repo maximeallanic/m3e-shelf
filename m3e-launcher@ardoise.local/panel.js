@@ -11,12 +11,15 @@ import St from 'gi://St';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Search from 'resource:///org/gnome/shell/ui/search.js';
 
-import {LauncherAppIcon, FolderTile} from './tiles.js';
+import {LauncherAppIcon, FolderTile, buildGrid} from './tiles.js';
+import {FolderOverlay} from './folderPanel.js';
 import {SearchBridge} from './searchBridge.js';
 import {fullscreenColumns} from './geometry.js';
+import {BUBBLE} from './metrics.js';
 
 export const METRICS = {
-    bubble: {tileWidth: 88, tileHeight: 96, size: 48, columns: 5, recent: 5},
+    bubble: {tileWidth: BUBBLE.tileWidth, tileHeight: BUBBLE.tileHeight, size: BUBBLE.tileIcon, columns: BUBBLE.columns,
+        recent: BUBBLE.columns},
     fullscreen: {tileWidth: 128, tileHeight: 136, size: 64, columns: 0, recent: 6},
 };
 
@@ -30,7 +33,7 @@ export const LauncherPanel = GObject.registerClass({
             accessible_name: _('Launcher'), accessible_role: Atk.Role.DIALOG});
         this._model = model;
         this._settings = settings;
-        this._metrics = METRICS[mode];
+        this._metrics = {...METRICS[mode]};
         this._columns = this._metrics.columns || 6;
         this._tiles = [];
         this._index = -1;
@@ -82,8 +85,16 @@ export const LauncherPanel = GObject.registerClass({
 
     // Grid columns of the current width (full screen: as many as fit).
     setWidth(width) {
+        // Bubble: the grid fills the card's width less its margins, as ChromeOS scales its dense config (AppListConfig
+        // scale_x): a tile is a fifth of what is left.
+        let changed = false;
+        if (this._metrics.columns) {
+            const tileWidth = Math.floor((width - 2 * BUBBLE.sectionGap) / this._metrics.columns);
+            changed = tileWidth !== this._metrics.tileWidth;
+            this._metrics.tileWidth = tileWidth;
+        }
         const columns = this._metrics.columns || fullscreenColumns(width, this._metrics.tileWidth);
-        if (columns === this._columns)
+        if (columns === this._columns && !changed)
             return;
         this._columns = columns;
         if (this._entries)
@@ -94,7 +105,8 @@ export const LauncherPanel = GObject.registerClass({
     rebuild() {
         this._entries = this._model.entries();
         this._recent = this._settings.get_boolean('show-recent') ? this._model.recent(this._metrics.recent) : [];
-        this._showPage(this._folder ? this._entries.find(e => e.id === this._folder.id) : null);
+        this.closeFolder({now: true});
+        this._showPage();
     }
 
     _tile(app) {
@@ -104,71 +116,72 @@ export const LauncherPanel = GObject.registerClass({
     }
 
     _grid(items) {
-        const layout = new Clutter.GridLayout({row_homogeneous: true, column_homogeneous: true,
-            orientation: Clutter.Orientation.HORIZONTAL});
-        const grid = new St.Widget({layout_manager: layout, x_align: Clutter.ActorAlign.START,
-            style_class: 'icon-grid m3e-launcher-grid'});
-        items.forEach((tile, i) => layout.attach(tile, i % this._columns, Math.floor(i / this._columns), 1, 1));
-        return grid;
+        return buildGrid(items, this._columns);
     }
 
-    _showPage(folderEntry) {
+    // The main page: recent apps and the grid of apps and folders. A folder is not a page: it opens over it (folderPanel.js).
+    _showPage() {
         this._content.destroy_all_children();
-        // One column of exactly `columns` tiles, centred: headings, the header of a folder and the grids share its edges.
+        // One column of exactly `columns` tiles, centred: headings and the grids share its edges.
         this._content.set_width(this._columns * this._metrics.tileWidth);
         this._tiles = [];
-        this._folder = folderEntry;
-        if (folderEntry) {
-            this._showFolder(folderEntry);
-        } else {
-            if (this._recent.length > 0) {
-                this._content.add_child(new St.Label({text: _('Recent apps'), style_class: 'm3e-launcher-heading',
-                    x_align: Clutter.ActorAlign.START}));
-                const recent = this._recent.map(app => this._tile(app));
-                this._content.add_child(this._grid(recent));
-                this._content.add_child(new St.Label({text: _('All apps'), style_class: 'm3e-launcher-heading',
-                    x_align: Clutter.ActorAlign.START}));
-                this._tiles.push(...recent);
-            }
-            const tiles = this._entries.map(e => {
-                if (e.type === 'app')
-                    return this._tile(e.app);
-                const tile = new FolderTile(e, this._metrics);
-                tile.connect('opened', () => this._openFolder(e));
-                return tile;
-            });
-            this._content.add_child(this._grid(tiles));
-            this._tiles.push(...tiles);
+        if (this._recent.length > 0) {
+            this._content.add_child(new St.Label({text: _('Recent apps'), style_class: 'm3e-launcher-heading',
+                x_align: Clutter.ActorAlign.START}));
+            const recent = this._recent.map(app => this._tile(app));
+            this._content.add_child(this._grid(recent));
+            this._content.add_child(new St.Label({text: _('All apps'), style_class: 'm3e-launcher-heading',
+                x_align: Clutter.ActorAlign.START}));
+            this._tiles.push(...recent);
         }
-    }
-
-    _showFolder(entry) {
-        const header = new St.BoxLayout({style_class: 'm3e-launcher-folder-header', x_expand: true});
-        const back = new St.Button({style_class: 'icon-button m3e-launcher-back', can_focus: true,
-            accessible_name: _('Back to all apps'),
-            child: new St.Icon({icon_name: 'go-previous-symbolic', icon_size: 24})});
-        back.connect('clicked', () => this.closeFolder());
-        header.add_child(back);
-        header.add_child(new St.Label({text: entry.name, style_class: 'm3e-launcher-heading m3e-launcher-folder-name',
-            y_align: Clutter.ActorAlign.CENTER, x_expand: true}));
-        this._content.add_child(header);
-        const tiles = entry.apps.map(app => this._tile(app));
+        const tiles = this._entries.map(e => {
+            if (e.type === 'app')
+                return this._tile(e.app);
+            const tile = new FolderTile(e, this._metrics);
+            tile.connect('opened', () => this._openFolder(e, tile));
+            return tile;
+        });
         this._content.add_child(this._grid(tiles));
-        this._tiles = [back, ...tiles];
-        this._backButton = back;
+        this._tiles.push(...tiles);
+        this._mainTiles = this._tiles;
     }
 
-    _openFolder(entry) {
-        this._showPage(entry);
-        this._scrollTop();
-        this._select(1);
+    _openFolder(entry, source) {
+        if (this._folder)
+            return;
+        const overlay = new FolderOverlay({host: this, entry, source, metrics: this._metrics,
+            tiles: entry.apps.map(app => this._tile(app))});
+        overlay.connect('rename', (_o, name) => this._model.renameFolder(entry.id, name));
+        overlay.connect('edited', () => this.focusSearch());
+        overlay.connect('closed', () => this._folderGone(overlay, entry, source));
+        this._folder = {entry, overlay, source};
+        this._tiles = overlay.tiles;
+        this._index = -1;
+        this.get_parent().add_child(overlay);
+        overlay.open();
+        this._select(0);
     }
 
-    closeFolder() {
-        const id = this._folder?.id;
-        this._showPage(null);
-        this._scrollTop();
-        this._select(this._tiles.findIndex(t => t.entry?.id === id));
+    // Close the open folder: with its motion, or `now` without (the launcher closes, a rebuild).
+    closeFolder({now = false} = {}) {
+        const folder = this._folder;
+        if (!folder)
+            return;
+        if (now)
+            folder.overlay.dismissNow();
+        else
+            folder.overlay.dismiss();
+    }
+
+    _folderGone(overlay, entry, source) {
+        if (this._folder?.overlay !== overlay)
+            return;
+        this._folder = null;
+        this._clearSelection();
+        this._tiles = this._mainTiles;
+        overlay.destroy();
+        this._select(this._tiles.indexOf(source));
+        this.focusSearch();
     }
 
     get folderOpen() {
@@ -183,8 +196,7 @@ export const LauncherPanel = GObject.registerClass({
     reset() {
         this._searchBridge.sync();
         this.resetSearch();
-        if (this._folder)
-            this._showPage(null);
+        this.closeFolder({now: true});
         this._scrollTop();
     }
 
@@ -199,8 +211,10 @@ export const LauncherPanel = GObject.registerClass({
         const terms = text === '' ? [] : text.split(/\s+/);
         this._searchView.setTerms(terms);
         const active = terms.length > 0;
-        if (active)
+        if (active) {
+            this.closeFolder({now: true});
             this._clearSelection();
+        }
         this._entry.set_secondary_icon(active ? this._clearIcon : null);
         if (active === this._searching)
             return;
@@ -288,7 +302,7 @@ export const LauncherPanel = GObject.registerClass({
         this._index = next;
         const tile = tiles[next];
         this._setSelected(tile, true);
-        ensureVisible(this._scroll, tile);
+        ensureVisible(this._folder ? this._folder.overlay.scroll : this._scroll, tile);
         return tile;
     }
 

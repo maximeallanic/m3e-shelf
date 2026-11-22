@@ -1,0 +1,49 @@
+# ar translation of m3e-layout.
+# Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: m3e-layout 1\n"
+"Language: ar\n"
+"PO-Revision-Date: 2026-11-22 12:00+0100\n"
+"Last-Translator: Maxime Allanic\n"
+"Language-Team: ar\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+
+#: notificationLogic.js
+msgid "Do not disturb"
+msgstr "عدم الإزعاج"
+
+#: notificationLogic.js
+msgid "%s important notification"
+msgid_plural "%s important notifications"
+msgstr[0] "لا إشعارات مهمة (%s)"
+msgstr[1] "إشعار مهم واحد (%s)"
+msgstr[2] "إشعاران مهمان (%s)"
+msgstr[3] "%s إشعارات مهمة"
+msgstr[4] "%s إشعارًا مهمًا"
+msgstr[5] "%s إشعار مهم"
+
+#: notificationLogic.js
+msgid "%s other notification"
+msgid_plural "%s other notifications"
+msgstr[0] "لا إشعارات أخرى (%s)"
+msgstr[1] "إشعار آخر واحد (%s)"
+msgstr[2] "إشعاران آخران (%s)"
+msgstr[3] "%s إشعارات أخرى"
+msgstr[4] "%s إشعارًا آخر"
+msgstr[5] "%s إشعار آخر"
+
+#: notificationLogic.js
+msgid "%s notification"
+msgid_plural "%s notifications"
+msgstr[0] "لا إشعارات (%s)"
+msgstr[1] "إشعار واحد (%s)"
+msgstr[2] "إشعاران (%s)"
+msgstr[3] "%s إشعارات"
+msgstr[4] "%s إشعارًا"
+msgstr[5] "%s إشعار"
+

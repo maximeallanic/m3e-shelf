@@ -1,0 +1,31 @@
+# cs translation of m3e-launcher.
+# Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: m3e-launcher 1\n"
+"Language: cs\n"
+"PO-Revision-Date: 2026-11-22 12:00+0100\n"
+"Last-Translator: Maxime Allanic\n"
+"Language-Team: cs\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+#: panel.js
+msgid "Launcher"
+msgstr "Spouštěč"
+
+#: panel.js
+msgid "Search apps, files and more"
+msgstr "Hledat aplikace, soubory a další"
+
+#: panel.js
+msgid "Recent apps"
+msgstr "Nedávné aplikace"
+
+#: panel.js
+msgid "All apps"
+msgstr "Všechny aplikace"
+

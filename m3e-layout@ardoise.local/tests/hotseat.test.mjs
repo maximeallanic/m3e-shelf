@@ -2,7 +2,7 @@
 // Pure rules of the hotseat: node --test m3e-layout@ardoise.local/tests
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {bandHeight, flipTransform, growSlide, isHome, moved} from '../flipLogic.js';
+import {bandHeight, flipTransform, growSlide, isHome, moved, remember} from '../flipLogic.js';
 import {HOTSEAT_SIZE, hotseatElements, hotseatPreset, restoreEntries, snapshotOf} from '../hotseatPreset.js';
 
 const shelf = {x: 0, y: 1032, width: 1920, height: 48};
@@ -65,4 +65,15 @@ test('the hotseat has no background over the overview or an empty desktop, only 
     assert.equal(isHome({overviewVisible: false, windows: []}), true);
     assert.equal(isHome({overviewVisible: false, windows: [{normal: true, minimized: true}, {normal: false, minimized: false}]}), true);
     assert.equal(isHome({overviewVisible: false, windows: [{normal: true, minimized: false}]}), false);
+});
+
+test('an actor destroyed during the morph is forgotten, never put back', () => {
+    const table = new Map();
+    const handlers = [];
+    const actor = {connect: (_signal, fn) => handlers.push(fn)};
+    remember(table, actor, [0.5, 0.5]);
+    remember(table, actor, [0, 0]);
+    assert.deepEqual([...table.values()], [[0.5, 0.5]]);
+    handlers[0]();
+    assert.equal(table.size, 0);
 });

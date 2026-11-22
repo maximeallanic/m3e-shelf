@@ -1,0 +1,37 @@
+# hi translation of m3e-layout.
+# Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: m3e-layout 1\n"
+"Language: hi\n"
+"PO-Revision-Date: 2026-11-22 12:00+0100\n"
+"Last-Translator: Maxime Allanic\n"
+"Language-Team: hi\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: notificationLogic.js
+msgid "Do not disturb"
+msgstr "परेशान न करें"
+
+#: notificationLogic.js
+msgid "%s important notification"
+msgid_plural "%s important notifications"
+msgstr[0] "%s महत्वपूर्ण सूचना"
+msgstr[1] "%s महत्वपूर्ण सूचनाएँ"
+
+#: notificationLogic.js
+msgid "%s other notification"
+msgid_plural "%s other notifications"
+msgstr[0] "%s अन्य सूचना"
+msgstr[1] "%s अन्य सूचनाएँ"
+
+#: notificationLogic.js
+msgid "%s notification"
+msgid_plural "%s notifications"
+msgstr[0] "%s सूचना"
+msgstr[1] "%s सूचनाएँ"
+

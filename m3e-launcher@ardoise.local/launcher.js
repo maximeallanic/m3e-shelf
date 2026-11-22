@@ -12,14 +12,12 @@ import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 import {AppModel} from './appModel.js';
 import {LauncherPanel, METRICS} from './panel.js';
 import {bubbleRect} from './geometry.js';
+import {BUBBLE, bubbleSize} from './metrics.js';
 import {animate, loadEngine} from './motion.js';
 
 const SHELF = 'zorin-taskbar@zorinos.com';
 const EXTENSION_ENABLED = 1; // ExtensionState.ACTIVE
 const TABLET_CLASS = 'm3e-tablet';
-const MARGIN = 8;
-const BUBBLE_HEIGHT = 640;
-const BUBBLE_PAD = 48;      // panel padding both sides + scrollbar room
 const OPEN_SCALE = 0.88;
 const CLOSE_SCALE = 0.94;
 
@@ -47,7 +45,8 @@ export class Launcher extends EventEmitter {
         Main.layoutManager.uiGroup.connectObject('notify::style-class', () => this._syncTablet(), this);
         this._syncTablet();
         this._unwatch = this._model.watch(() => this._invalidate());
-        loadEngine().catch(e => console.warn(`m3e-launcher: ${e.message}`));
+        // Tiles are made with the folder geometry of m3e-motion once it is loaded: rebuilt then.
+        loadEngine().then(() => this._invalidate()).catch(e => console.warn(`m3e-launcher: ${e.message}`));
         // Prebuilt once the session is idle, so the first open does not pay for the tiles.
         this._warmId = GLib.idle_add(GLib.PRIORITY_LOW, () => {
             this._warmId = 0;
@@ -155,6 +154,7 @@ export class Launcher extends EventEmitter {
             return;
         const panel = this._current;
         this._state = 'closing';
+        panel.closeFolder({now: true}); // the folder's panel is not the launcher's child: it does not scale and fade with it
         this._release();
         this._disconnectClosers();
         const done = () => {
@@ -227,14 +227,14 @@ export class Launcher extends EventEmitter {
             panel.entry.set({x_expand: false, x_align: Clutter.ActorAlign.CENTER});
             panel.setWidth(rect.width);
         } else {
-            const m = METRICS.bubble;
+            const shelf = monitor.height - work.height;
+            const size = bubbleSize(work, shelf);
             let src = null;
             if (source) {
                 const [sx, sy] = source.get_transformed_position();
                 src = {x: sx - monitor.x, y: sy - monitor.y, width: source.width, height: source.height};
             }
-            ({rect, pivot} = bubbleRect({work: local(work), source: src, margin: MARGIN, rtl,
-                width: m.columns * m.tileWidth + BUBBLE_PAD, height: BUBBLE_HEIGHT}));
+            ({rect, pivot} = bubbleRect({work: local(work), source: src, margin: BUBBLE.margin, rtl, ...size}));
             panel.add_style_class_name('m3e-launcher-bubble');
             panel.remove_style_class_name('m3e-launcher-fullscreen');
             panel.entry.set({x_expand: true, x_align: Clutter.ActorAlign.FILL});
@@ -262,6 +262,7 @@ export class Launcher extends EventEmitter {
     }
 
     _finishNow() {
+        this._current?.closeFolder({now: true});
         this._release();
         this._disconnectClosers();
         this._root.hide();

@@ -49,6 +49,20 @@ Dash to Dock stays the dock and Zorin Taskbar stays disabled. The preset is `m3e
   FLIP and capture clip are skipped (the bar is at the bottom; its morph is the hotseat's, `docs/tablette.md`).
 * `integration/ombres-detached-panelbox.patch` (`ombres/extension.js`): `_place()` threw while the shelf moves panelBox.
 
+## Geometry (fidelity to the ChromeOS shelf)
+
+Numbers are Chromium's `ash::ShelfConfig` in clamshell (dense: the clamshell shelf always is), reference table and citations in
+`docs/etat/rapports/2026-11-22-shelf-fidelity.md` of post-install's repository. The taskbar fork got schema keys for them
+(defaults = upstream): `appicon-padding` (8; ChromeOS 6: icon 36 in a 48 button), `appicon-margin` (4: 8 between buttons),
+`showapps-button-size` / `showapps-icon-size` (0 = like an app; ChromeOS launcher 36 / glyph 20), `showapps-glyph` (empty = the
+icon theme's grid; `m3e-launcher-dot` = the dot inside a ring of the launcher key printed on the keyboard, the preset's value,
+Chromium `ks_launcher.icon`; `m3e-launcher-everything` = the "G" of the Everything button, `campbell_hero.icon`;
+`m3e-launcher-ring` = the plain ring; files in
+`img/`, Chromium BSD notice in `img/LICENSE.chromium`). `presets.js` / `hotseatPreset.js` write them; each number is a token
+(`component.shelf.*`) checked by lint L12 and `delivery/shelf_build.sh` (`contract/lint/shelf_preset.py`). The running
+indicator is the round-capped line of ChromeOS (CILIORA, width / colour / offset from the stylesheet, `.focused` on the
+foreground app's icon).
+
 ## Tablet mode (hotseat)
 
 `m3e-layout` turns the shelf into the ChromeOS hotseat while tablet mode is on, morphs it with M3E springs and plays the
@@ -75,7 +89,7 @@ spring engine (loaded from that extension, plain easing without it; reduced moti
 Launches go through `Shell.App.activate_full(-1, event time)`, which builds the launch context itself
 (`shell_global_create_app_launch_context`, what `global.create_app_launch_context` wraps), so the window takes the focus.
 
-Modes: `bubble` (clamshell: card above the launcher button, bottom-left, 5 columns, 48 px icons, closes on a click
+Modes: `bubble` (clamshell: Chromium's geometry, `metrics.js` / tokens `component.launcher.*`: 640 x 688 card (544 wide under a 1200 px work area), 8 px from the work area's left edge and from the shelf, 16 px corners, search box 48 high, 5 columns of tiles filling the width, 48 px icons, closes on a click
 outside, Escape, a launch, another window taking the focus, the overview opening) and `fullscreen` (tablet: covers the
 work area, 64 px icons, up to 8 columns).
 
@@ -169,3 +183,24 @@ provider `lance.sh`, matrix entries `shelf.*`). `integration/bench.diff` is the 
   for the new cells only; `--quick --compare` plays them with the style benches (bench `shelf` is in `QUICK_BENCHES`, so
   `deliver.sh` gates on it). The `bench/run.sh` of this repository stays as a stand-alone development tool.
 
+
+## Notifications on the ChromeOS layout (`m3e-layout@ardoise.local`, chromeos-notifs)
+
+Chromium references (`ash/system/notification_center`, `ash/system/unified`, `ash/system/tray`, revision e33b88cc0c91):
+
+* `bannerPlacement.js`: the MessageTray's banner at the bottom end of the primary work area, above the shelf
+  (`AshMessagePopupCollection::GetBaseline` / `GetPopupOriginX`); the distances and the 360 width are the theme's
+  (`component.shelf.notification-*`, `15-shelf.css`); RTL mirrors it by direction (Clutter swaps START/END). The Shell shows one
+  banner at a time and queues the others: no stack of three (limit). The bar-menu block (`bannerBlocked`) is ignored; the tray
+  moves above an open quick settings or calendar bubble (8 above it) and above the hotseat in tablet mode (measured).
+  Entry and exit motion live in m3e-motion (`mouvement/banner-placement.js`).
+* `notificationStatus.js` + `notificationLogic.js`: up to 2 icons (resident or critical notifications) and a round counter
+  (plus above 9) left of the clock in the status pill, a do-not-disturb icon instead of both; the count is what the notification
+  list shows (sum of `source.notifications`); digits by `Intl.NumberFormat`, accessible name by `ngettext` (`po/`,
+  `build-locale.sh`, domain `m3e-layout`).
+* `shelfBackground.js` + `maximizedLogic.js`: `m3e-shelf-maximized` on the bar while a window is maximized or fullscreen (the
+  shelf's top corners are rounded only otherwise, `ShelfWidget::UpdateBackground`).
+* `appIcons.js`: `m3e-shelf-app-menu` on the boxpointer of the shelf's context menus (theme: Chromium's menu radius).
+
+The numbers shared with the theme (`MAX_ICONS`, `MAX_COUNT`, `ICONS_MIN_DISPLAY`, `POPUP_GAP`) are checked against the tokens by
+lint L12 (`contract/lint/shelf_preset.py` of post-install). Tests: `node --test m3e-layout@ardoise.local/tests/*.test.mjs`.

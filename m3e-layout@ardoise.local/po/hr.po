@@ -1,0 +1,40 @@
+# hr translation of m3e-layout.
+# Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: m3e-layout 1\n"
+"Language: hr\n"
+"PO-Revision-Date: 2026-11-22 12:00+0100\n"
+"Last-Translator: Maxime Allanic\n"
+"Language-Team: hr\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: notificationLogic.js
+msgid "Do not disturb"
+msgstr "Ne uznemiravaj"
+
+#: notificationLogic.js
+msgid "%s important notification"
+msgid_plural "%s important notifications"
+msgstr[0] "%s važna obavijest"
+msgstr[1] "%s važne obavijesti"
+msgstr[2] "%s važnih obavijesti"
+
+#: notificationLogic.js
+msgid "%s other notification"
+msgid_plural "%s other notifications"
+msgstr[0] "%s druga obavijest"
+msgstr[1] "%s druge obavijesti"
+msgstr[2] "%s drugih obavijesti"
+
+#: notificationLogic.js
+msgid "%s notification"
+msgid_plural "%s notifications"
+msgstr[0] "%s obavijest"
+msgstr[1] "%s obavijesti"
+msgstr[2] "%s obavijesti"
+

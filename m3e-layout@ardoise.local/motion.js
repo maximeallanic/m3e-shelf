@@ -12,6 +12,9 @@ export const SPRING = {
     morph: 'DefaultSpatial',    // the shelf grows into the hotseat and back
     follow: 'FastSpatial',      // the hotseat following a finger
     reveal: 'DefaultSpatial',   // the hotseat appearing / leaving
+    notification: {scale_x: 'DefaultSpatial', scale_y: 'DefaultSpatial', opacity: 'DefaultEffects'},   // an indicator appearing (400 ms in Chromium)
+    notificationOut: {opacity: 'FastEffects'},   // an indicator leaving (100 ms)
+    lift: 'FastSpatial',        // the banner moving over an open bubble (Chromium's kMoveDown is 120 ms)
 };
 
 // Animations enabled in the session (Settings > Accessibility > Reduce animation sets this off).

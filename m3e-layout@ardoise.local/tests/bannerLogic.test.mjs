@@ -1,0 +1,50 @@
+// Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
+// Pure rules of the banners' placement and of the shelf's background state: node --test m3e-layout@ardoise.local/tests
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {POPUP_GAP, bubbleLift, slideFrom} from '../bannerLogic.js';
+import {coversShelf} from '../maximizedLogic.js';
+
+test('Chromium keeps 8 between popups and a bubble (kMarginBetweenPopups on ChromeOS)', () => {
+    assert.equal(POPUP_GAP, 8);
+});
+
+test('no obstacle: the banner stays where it rests', () => {
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [null, null]}), 0);
+});
+
+test('an obstacle that stops short of the banner moves nothing', () => {
+    assert.equal(bubbleLift({binBottom: 600, obstacles: [{top: 700, gap: POPUP_GAP}]}), 0);
+});
+
+test('a bubble under the banner lifts it to a gap above the bubble', () => {
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [{top: 700, gap: POPUP_GAP}]}), 692 - 1026);
+});
+
+test('the shelf at the work area\'s bottom moves nothing, a hotseat above it lifts the banner over it', () => {
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [{top: 1032, gap: 6}]}), 0);
+    assert.equal(bubbleLift({binBottom: 1074, obstacles: [{top: 1024, gap: 6}]}), -56);
+});
+
+test('the highest obstacle decides', () => {
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [{top: 1024, gap: 6}, {top: 700, gap: 8}]}), 692 - 1026);
+});
+
+test('the slide comes from the anchored edge: right in LTR, left in RTL', () => {
+    assert.equal(slideFrom({width: 360, rtl: false}), 360);
+    assert.equal(slideFrom({width: 360, rtl: true}), -360);
+});
+
+const win = over => ({normal: true, primary: true, showing: true, minimized: false, fullscreen: false,
+    maximizedH: false, maximizedV: false, ...over});
+
+test('the shelf is square only under a maximized or fullscreen window on the primary monitor', () => {
+    assert.equal(coversShelf([]), false);
+    assert.equal(coversShelf([win({})]), false);
+    assert.equal(coversShelf([win({maximizedH: true})]), false);
+    assert.equal(coversShelf([win({maximizedH: true, maximizedV: true})]), true);
+    assert.equal(coversShelf([win({fullscreen: true})]), true);
+    assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, minimized: true})]), false);
+    assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, primary: false})]), false);
+    assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, normal: false})]), false);
+});

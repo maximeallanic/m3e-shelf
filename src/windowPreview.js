@@ -558,7 +558,7 @@ export const PreviewMenu = GObject.registerClass(
       )
       let sourceAllocation = Utils.getTransformedAllocation(this.currentAppIcon)
       let [previewsWidth, previewsHeight] = this._getPreviewsSize()
-      let appIconMargin = Taskbar.APPICON_MARGIN / scaleFactor
+      let appIconMargin = Taskbar.appIconMargin() / scaleFactor
       let x = 0,
         y = 0
 
