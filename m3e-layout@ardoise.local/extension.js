@@ -3,7 +3,8 @@
 // Layout switch: one key (org.gnome.shell.extensions.m3e-layout layout) selects the desktop layout.
 //   pixel    : top bar + Dash to Dock (default; this extension then changes nothing: the dock is left as the session has it)
 //   chromeos : Zorin Taskbar shelf (bottom panel, launcher at the left, centred apps, status area at the right), the
-//              banners at the bottom right above it (bannerPlacement.js), the shelf's background states (shelfBackground.js)
+//              banners at the bottom right above it (bannerPlacement.js), the shelf's background states (shelfBackground.js),
+//              one status button and one bubble for the calendar, the notifications and the quick settings (statusBubble.js)
 // Switching goes through the extension manager, so the state survives a session restart in `enabled-extensions` and
 // each extension runs its own disable() (Dash to Dock gives the top bar back, Zorin Taskbar restores the stock panel).
 // The switch is played under m3e-motion's screen hold (one capture of the old layout that fades over the new one: the
@@ -18,6 +19,7 @@ import {BannerPlacement} from './bannerPlacement.js';
 import {Hotseat} from './hotseat.js';
 import {NotificationStatus} from './notificationStatus.js';
 import {ShelfBackground} from './shelfBackground.js';
+import {StatusBubble} from './statusBubble.js';
 import {animationsOn} from './motion.js';
 import {hold, release} from './screenHold.js';
 import {frames, isActive, isOff, until} from './settle.js';
@@ -90,17 +92,21 @@ export default class LayoutSwitch extends Extension {
         }
     }
 
-    // What lives only on the ChromeOS layout: the hotseat, the banners at the bottom right, the shelf's background states.
+    // What lives only on the ChromeOS layout: the hotseat, the banners at the bottom right, the shelf's background states, the
+    // one status bubble.
     _start() {
         this._hotseat ??= new Hotseat({settings: this._shelfSettings(), saved: this._settings});
         this._banners ??= new BannerPlacement();
         this._background ??= new ShelfBackground();
+        this._bubble ??= new StatusBubble();
         this._status ??= new NotificationStatus({_: s => this.gettext(s), ngettext: (a, b, n) => this.ngettext(a, b, n)});
     }
 
     _dropHotseat() {
         this._status?.destroy();
         this._status = null;
+        this._bubble?.destroy();
+        this._bubble = null;
         this._banners?.destroy();
         this._banners = null;
         this._background?.destroy();
