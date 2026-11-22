@@ -35,7 +35,11 @@ export class NotificationStatus {
     constructor(t) {
         this._t = t;
         this._tag = localeTag(GLib.get_language_names()[0]);
-        const clock = Main.panel.statusArea.dateMenu?._clockDisplay;
+        // The box of the clock button (.clock-display-box): the clock may sit in a wrapper of m3e-motion's digit animation, so
+        // the box is found from the label up, and ours goes in front of the child that holds the label.
+        let clock = Main.panel.statusArea.dateMenu?._clockDisplay ?? null;
+        while (clock?.get_parent() && !clock.get_parent().has_style_class_name('clock-display-box'))
+            clock = clock.get_parent();
         this._parent = clock?.get_parent() ?? null;
         if (!this._parent)
             return;
