@@ -81,6 +81,9 @@ export class StatusBubble {
         box.insert_child_at_index(bin, at + 1);
         box.add_style_class_name(BUBBLE_CLASS);
         messages.setCaptureContainer(menu.actor);
+        // The calendar stays compact: the big date header repeats the pill's clock, the month's own header names the month.
+        this._dateShown = dm._date.visible;
+        dm._date.visible = false;
 
         // What the clock menu did when it opened: today selected.
         this._ids.push([menu, menu.connect('open-state-changed', (_m, open) => {
@@ -123,6 +126,7 @@ export class StatusBubble {
         bin.remove_style_class_name(CALENDAR_CLASS);
         messages.style = null;
         messages.setCaptureContainer(dm.menu.actor);
+        dm._date.visible = this._dateShown;
         this._hbox.insert_child_at_index(messages, this._messagesIndex);
         dm.menu.box.insert_child_at_index(bin, this._binIndex);
 
