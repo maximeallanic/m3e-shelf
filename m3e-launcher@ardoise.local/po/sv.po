@@ -29,7 +29,3 @@ msgstr "Senaste appar"
 msgid "All apps"
 msgstr "Alla appar"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Tillbaka till alla appar"
-

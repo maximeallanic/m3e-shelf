@@ -47,3 +47,6 @@ msgstr[3] "%s إشعارات"
 msgstr[4] "%s إشعارًا"
 msgstr[5] "%s إشعار"
 
+#: statusBubble.js
+msgid "Notifications, calendar and quick settings"
+msgstr "الإشعارات والتقويم والإعدادات السريعة"

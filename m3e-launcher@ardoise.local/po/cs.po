@@ -29,7 +29,3 @@ msgstr "Nedávné aplikace"
 msgid "All apps"
 msgstr "Všechny aplikace"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Zpět na všechny aplikace"
-

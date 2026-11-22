@@ -29,3 +29,13 @@ export function bubbleSize(work, shelf) {
     const height = work.height < BUBBLE.height + shelf + BUBBLE.topGap ? room : BUBBLE.height;
     return {width, height: Math.max(0, height)};
 }
+
+// Folders: the Pixel Launcher's open folder (Launcher3 dimens.xml folder_blur_radius 20dp, in the theme's px at the app
+// icon's size: 20 dp x tileIcon / 60.67 dp). Checked against component.launcher.folder-blur-radius (lint L12).
+export const FOLDER = {
+    blurRadius: 20,
+    iconDp: 182 / 3, // the phone's app icon, 182 px at density 3 (m3e-motion folder-geometry.js)
+};
+
+// The blur radius of the rest of the launcher behind an open folder, in logical px, for an icon of `icon` px.
+export const folderBlur = icon => Math.round(FOLDER.blurRadius * icon / FOLDER.iconDp);

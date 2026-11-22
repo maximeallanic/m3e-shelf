@@ -29,7 +29,3 @@ msgstr "แอปล่าสุด"
 msgid "All apps"
 msgstr "แอปทั้งหมด"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "กลับไปที่แอปทั้งหมด"
-

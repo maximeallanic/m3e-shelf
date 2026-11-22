@@ -29,7 +29,3 @@ msgstr "Naujausios programos"
 msgid "All apps"
 msgstr "Visos programos"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Atgal į visas programas"
-

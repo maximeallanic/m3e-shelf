@@ -29,7 +29,3 @@ msgstr "Nedavni programi"
 msgid "All apps"
 msgstr "Vsi programi"
 
-#: panel.js
-msgid "Back to all apps"
-msgstr "Nazaj na vse programe"
-

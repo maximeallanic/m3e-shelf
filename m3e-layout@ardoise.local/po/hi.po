@@ -35,3 +35,6 @@ msgid_plural "%s notifications"
 msgstr[0] "%s सूचना"
 msgstr[1] "%s सूचनाएँ"
 
+#: statusBubble.js
+msgid "Notifications, calendar and quick settings"
+msgstr "सूचनाएँ, कैलेंडर और त्वरित सेटिंग"
