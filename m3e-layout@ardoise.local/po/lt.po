@@ -41,3 +41,47 @@ msgstr[2] "%s pranešimų"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Pranešimai, kalendorius ir sparčiosios nuostatos"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Žymėti"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Ekrano nuotrauka"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Užfiksuoti sritį"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Užrašų knygelė"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Įdiegti užrašų programą"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Didinamasis stiklas"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Lazerinė rodyklė"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Rašiklio įrankiai"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Atšaukti"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Išvalyti"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Atlikta"

@@ -38,3 +38,47 @@ msgstr[1] "%s teavitust"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Teavitused, kalender ja kiirseaded"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Märkused"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Ekraanipilt"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Jäädvusta piirkond"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Märkmik"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Paigalda märkmikurakendus"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Luup"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Laserkursor"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Pliiatsi tööriistad"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Võta tagasi"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Tühjenda"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Valmis"

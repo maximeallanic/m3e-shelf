@@ -38,3 +38,47 @@ msgstr[1] "%s ειδοποιήσεις"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Ειδοποιήσεις, ημερολόγιο και γρήγορες ρυθμίσεις"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Σχολιασμός"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Στιγμιότυπο οθόνης"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Λήψη περιοχής"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Σημειωματάριο"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Εγκατάσταση εφαρμογής σημειωματαρίου"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Μεγεθυντικός φακός"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Δείκτης λέιζερ"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Εργαλεία γραφίδας"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Αναίρεση"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Εκκαθάριση"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Τέλος"

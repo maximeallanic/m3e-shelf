@@ -38,3 +38,47 @@ msgstr[1] "%s értesítés"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Értesítések, naptár és gyorsbeállítások"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Jegyzetelés"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Képernyőkép"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Terület rögzítése"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Jegyzetfüzet"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Jegyzetfüzet-alkalmazás telepítése"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Nagyító"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Lézermutató"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Tollal használható eszközök"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Visszavonás"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Törlés"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Kész"

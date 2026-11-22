@@ -18,6 +18,7 @@ import {CHROMEOS} from './presets.js';
 import {BannerPlacement} from './bannerPlacement.js';
 import {Hotseat} from './hotseat.js';
 import {NotificationStatus} from './notificationStatus.js';
+import {PenMenu} from './penMenu.js';
 import {ShelfBackground} from './shelfBackground.js';
 import {StatusBubble} from './statusBubble.js';
 import {animationsOn} from './motion.js';
@@ -99,10 +100,13 @@ export default class LayoutSwitch extends Extension {
         this._banners ??= new BannerPlacement();
         this._background ??= new ShelfBackground();
         this._bubble ??= new StatusBubble({_: s => this.gettext(s)});
+        this._pen ??= new PenMenu({settings: this._settings, t: {_: s => this.gettext(s)}});
         this._status ??= new NotificationStatus({_: s => this.gettext(s), ngettext: (a, b, n) => this.ngettext(a, b, n)});
     }
 
     _dropHotseat() {
+        this._pen?.destroy();
+        this._pen = null;
         this._status?.destroy();
         this._status = null;
         this._bubble?.destroy();

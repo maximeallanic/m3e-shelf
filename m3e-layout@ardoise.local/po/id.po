@@ -35,3 +35,47 @@ msgstr[0] "%s notifikasi"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Notifikasi, kalender, dan pengaturan cepat"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Beri anotasi"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Tangkapan layar"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Tangkap suatu area"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Buku catatan"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Pasang aplikasi buku catatan"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Kaca pembesar"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Penunjuk laser"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Alat pena"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Urungkan"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Bersihkan"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Selesai"

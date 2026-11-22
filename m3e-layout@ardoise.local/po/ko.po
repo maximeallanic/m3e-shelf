@@ -35,3 +35,47 @@ msgstr[0] "알림 %s개"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "알림, 캘린더 및 빠른 설정"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "메모하기"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "스크린샷"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "영역 캡처"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "노트"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "노트 앱 설치"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "돋보기"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "레이저 포인터"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "펜 도구"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "실행 취소"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "지우기"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "완료"

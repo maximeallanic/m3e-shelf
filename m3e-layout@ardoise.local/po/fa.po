@@ -38,3 +38,47 @@ msgstr[1] "%s اعلان"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "اعلان‌ها، تقویم و تنظیمات سریع"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "حاشیه‌نویسی"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "عکس از صفحه"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "ثبت یک ناحیه"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "دفترچه"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "نصب برنامهٔ دفترچه"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "ذره‌بین"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "اشاره‌گر لیزری"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "ابزارهای قلم"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "واگرد"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "پاک کردن"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "انجام شد"
