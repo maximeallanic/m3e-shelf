@@ -122,6 +122,17 @@ export const MIN_WIDTH = 1.5;   // at the lightest touch
 export const MAX_WIDTH = 6;     // at full pressure
 export const STEADY_WIDTH = 3;  // no pressure
 
+// Pressure in 0..1 out of the axes array of an event (Clutter.Event.get_axes, indexed by Clutter.InputAxis), or null when the
+// event has none: no array (a mouse, a finger, or a Mutter whose get_axes GJS cannot read), an array too short for the index, a
+// value that is not a number, or a tool that reports no pressure (the array is zero-filled for every axis a tool lacks, and a
+// 0 would read as the lightest touch).
+export function pressureFromAxes(axes, index, toolHasPressure = true) {
+    if (!toolHasPressure || !(Array.isArray(axes) || ArrayBuffer.isView(axes)) || axes.length <= index)
+        return null;
+    const p = axes[index];
+    return Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : null;
+}
+
 export function strokeWidth(pressure) {
     return pressure === null ? STEADY_WIDTH : MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * Math.min(1, Math.max(0, pressure));
 }
