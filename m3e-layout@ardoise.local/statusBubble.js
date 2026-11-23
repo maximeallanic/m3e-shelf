@@ -18,6 +18,7 @@
 //   - the height: the card is bounded by the work area (qsScroll.js sets its max-height; without it the work area less the
 //     gaps); the notification list takes what the calendar leaves of it in its column (statusBubbleLogic.js), and scrolls,
 //     so it shrinks first; the grid's column is as tall as the card (the grid scrolls in its own view when it alone is too tall);
+//   - the overview closes the bubble (the menu's own state drives the button's selected state);
 //   - disabling puts every actor, signal, class and method back where the Shell had it (the clock's menu is whole again).
 // Do-not-disturb is the quick settings' tile (as ChromeOS's), the lock and power buttons stay in the quick settings' header,
 // and the media controls (GNOME has none in these menus) are not added. The Pixel layout is never touched: this class only
@@ -26,6 +27,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
+import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {CalendarFold} from './calendarFold.js';
@@ -123,6 +125,10 @@ export class StatusBubble {
         for (const actor of [bin, messages, menu._grid, box])
             this._ids.push([actor, actor.connect('notify::height', () => this._queueFit())]);
         this._ids.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => this._queueFit())]);
+        // The overview takes the stage's grab and the key focus and says nothing to an open menu: nothing in the Shell closes it, so
+        // the bubble stayed open under (over) the overview and its button kept the selected state the open menu holds. A bubble
+        // gives way to the overview, as the launcher's does (launcher.js _connectClosers), and the button follows its menu's state.
+        this._ids.push([Main.overview, Main.overview.connect('showing', () => menu.close(BoxPointer.PopupAnimation.FULL))]);
 
         // Super+N, Super+S and the notification code's closeCalendar() act on the one menu.
         const panel = this._panel = Main.panel;
