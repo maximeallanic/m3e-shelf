@@ -26,3 +26,44 @@ test('fractions are floored: a bubble never exceeds its bound by a rounding', ()
 test('content limit: a gap above the shelf and a gap at the top, less the popup chrome', () => {
     assert.equal(contentLimit({workAreaHeight: 940, gap: 8, chrome: 40}), 884);
 });
+
+import {childOpacity, clamp01, collapsedBottom, dragAmount, heightAt, settle} from '../statusBubbleLogic.js';
+
+test('the quick settings are as tall as the collapsed one at 0, the expanded one at 1, linearly between', () => {
+    assert.equal(heightAt({collapsed: 200, expanded: 500, amount: 0}), 200);
+    assert.equal(heightAt({collapsed: 200, expanded: 500, amount: 1}), 500);
+    assert.equal(heightAt({collapsed: 200, expanded: 500, amount: 0.5}), 350);
+    assert.equal(heightAt({collapsed: 200, expanded: 500, amount: 1.4}), 500);
+    assert.equal(clamp01(-1), 0);
+});
+
+test('the collapsed form ends under the first row of tiles, and keeps what lies above it (header, sliders)', () => {
+    const items = [{y: 0, bottom: 56, tile: false}, {y: 64, bottom: 116, tile: false}, {y: 124, bottom: 180, tile: true},
+        {y: 124, bottom: 180, tile: true}, {y: 188, bottom: 244, tile: true}, {y: 252, bottom: 308, tile: true}];
+    assert.equal(collapsedBottom(items), 180);
+    assert.equal(collapsedBottom([{y: 0, bottom: 56, tile: false}]), 56);
+    assert.equal(collapsedBottom([]), 0);
+});
+
+test('a tile fades as the visible height crosses it, wholly there above, gone under', () => {
+    assert.equal(childOpacity({y: 188, bottom: 244, visible: 180}), 0);
+    assert.equal(childOpacity({y: 188, bottom: 244, visible: 216}), 0.5);
+    assert.equal(childOpacity({y: 188, bottom: 244, visible: 244}), 1);
+    assert.equal(childOpacity({y: 124, bottom: 180, visible: 400}), 1);
+});
+
+test('a drag up expands, a drag down collapses, over the range between the two forms', () => {
+    assert.equal(dragAmount({from: 0, startY: 500, y: 400, range: 200}), 0.5);
+    assert.equal(dragAmount({from: 0, startY: 500, y: 100, range: 200}), 1);
+    assert.equal(dragAmount({from: 1, startY: 500, y: 600, range: 200}), 0.5);
+    assert.equal(dragAmount({from: 1, startY: 500, y: 900, range: 200}), 0);
+    assert.equal(dragAmount({from: 1, startY: 500, y: 100, range: 0}), 1);
+});
+
+test('a release settles on the nearer end, a fling on its direction', () => {
+    assert.equal(settle({amount: 0.4}), 0);
+    assert.equal(settle({amount: 0.6}), 1);
+    assert.equal(settle({amount: 0.4, velocity: -800}), 1);
+    assert.equal(settle({amount: 0.9, velocity: 800}), 0);
+    assert.equal(settle({amount: 0.4, velocity: -100}), 0);
+});
