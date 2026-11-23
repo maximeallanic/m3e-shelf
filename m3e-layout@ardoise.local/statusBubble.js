@@ -7,19 +7,22 @@
 //   - the button (named by the extension's catalog, as it holds the three): the quick settings button (statusArea.quickSettings) takes the clock's box (indicators of the notifications
 //     and the clock) next to its own indicators, in a row; the clock's button stays in the panel, empty and hidden (the layout
 //     preset hides it, presets.js), so a click, a touch or the keyboard on the pill is one target and one menu;
-//   - the bubble: the quick settings menu's card gets, above its grid, the clock menu's notification list and its calendar
-//     column (the very actors, moved): notifications, calendar, quick settings, nearest the button, as ChromeOS stacks them.
-//     The quick settings' own code (the submenu overlay bound to the grid, qsScroll.js wrapping the grid in a scroll view)
-//     is untouched: only siblings are added above the grid;
+//   - the bubble: two columns in the quick settings menu's card (2026-11-23, « le calendrier prend trop de place »): the
+//     first holds the clock menu's notification list above its calendar (the very actors, moved), the second the quick
+//     settings' grid and sliders, full height. The first column is a box of this module put before the grid in the
+//     card, which is laid out horizontally while the layout lives (Clutter mirrors the order in RTL: the notifications
+//     are at the start side). The quick settings' own code (the submenu overlay bound to the grid, qsScroll.js wrapping
+//     the grid in a scroll view) is untouched: only a sibling is added and the card's orientation turned;
 //   - the entry points: Super+N (toggle-message-tray) and Super+S call Main.panel.toggleCalendar / toggleQuickSettings, and the
 //     notification code calls Main.panel.closeCalendar when one is activated: all three now act on the one menu;
 //   - the height: the card is bounded by the work area (qsScroll.js sets its max-height; without it the work area less the
-//     gaps); the notification list takes what the calendar and the quick settings leave (statusBubbleLogic.js), and scrolls,
-//     so it shrinks first;
+//     gaps); the notification list takes what the calendar leaves of it in its column (statusBubbleLogic.js), and scrolls,
+//     so it shrinks first; the grid's column is as tall as the card (the grid scrolls in its own view when it alone is too tall);
 //   - disabling puts every actor, signal, class and method back where the Shell had it (the clock's menu is whole again).
 // Do-not-disturb is the quick settings' tile (as ChromeOS's), the lock and power buttons stay in the quick settings' header,
 // and the media controls (GNOME has none in these menus) are not added. The Pixel layout is never touched: this class only
 // lives while the ChromeOS layout does (extension.js).
+import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
@@ -33,6 +36,8 @@ export const SINGLE_CLASS = 'm3e-shelf-status-single';   // on the pill: one but
 export const BUBBLE_CLASS = 'm3e-status-bubble';         // on the card (the quick settings menu's box)
 export const NOTIFICATIONS_CLASS = 'm3e-bubble-notifications';
 export const CALENDAR_CLASS = 'm3e-bubble-calendar';
+export const START_COLUMN_CLASS = 'm3e-bubble-column-start';   // the notifications and calendar column
+export const END_COLUMN_CLASS = 'm3e-bubble-column-end';       // the quick settings' column (the grid's slot)
 const ROW_CLASS = 'm3e-status-pill-row';
 const GAP = 8;   // logical px kept above the shelf and at the top when nothing else bounds the card
 
@@ -74,15 +79,23 @@ export class StatusBubble {
         this._name = qs.accessible_name;
         qs.accessible_name = t._('Notifications, calendar and quick settings');
 
-        // The bubble: notifications and calendar above the quick settings' grid (or its scroll view).
+        // The bubble: notifications above the calendar in a first column, the quick settings' grid (or its scroll view) in the
+        // second, the card laid out in a row.
         const box = menu.box;
-        const at = Math.max(0, box.get_children().indexOf(this._gridSlot()));
+        const slot = this._gridSlot();
+        const at = Math.max(0, box.get_children().indexOf(slot));
+        const column = this._column = new St.BoxLayout({style_class: START_COLUMN_CLASS, orientation: Clutter.Orientation.VERTICAL,
+            y_expand: true});
         this._hbox.remove_child(messages);
         dm.menu.box.remove_child(bin);
         messages.add_style_class_name(NOTIFICATIONS_CLASS);
         bin.add_style_class_name(CALENDAR_CLASS);
-        box.insert_child_at_index(messages, at);
-        box.insert_child_at_index(bin, at + 1);
+        column.add_child(messages);
+        column.add_child(bin);
+        box.insert_child_at_index(column, at);
+        slot.add_style_class_name(END_COLUMN_CLASS);
+        this._orientation = box.orientation;
+        box.orientation = Clutter.Orientation.HORIZONTAL;
         box.add_style_class_name(BUBBLE_CLASS);
         messages.setCaptureContainer(menu.actor);
         // The calendar stays compact: the big date header repeats the pill's clock, the month's own header names the month.
@@ -137,8 +150,13 @@ export class StatusBubble {
 
         const box = menu.box;
         box.remove_style_class_name(BUBBLE_CLASS);
-        box.remove_child(messages);
-        box.remove_child(bin);
+        box.orientation = this._orientation;
+        this._gridSlot().remove_style_class_name(END_COLUMN_CLASS);
+        this._column.remove_child(messages);
+        this._column.remove_child(bin);
+        box.remove_child(this._column);
+        this._column.destroy();
+        this._column = null;
         messages.remove_style_class_name(NOTIFICATIONS_CLASS);
         bin.remove_style_class_name(CALENDAR_CLASS);
         messages.style = null;
@@ -187,7 +205,7 @@ export class StatusBubble {
         });
     }
 
-    // The notification list's bound: the card's content height less the calendar and the quick settings (with their margins).
+    // The notification list's bound: the card's content height less the calendar, in the same column (with its margins).
     _fit() {
         const {_menu: menu, _messages: messages, _bin: bin} = this;
         if (!this._qs || !menu.isOpen)
@@ -210,7 +228,7 @@ export class StatusBubble {
         const delta = this._fold.delta();
         if (delta > 0) {
             const month = bound(bin) + (this._fold.folded ? delta : 0);
-            const fold = !this._userUnfolded && foldNeeded({available, calendar: month, rest: bound(this._gridSlot()), min: LIST_MIN});
+            const fold = !this._userUnfolded && foldNeeded({available, calendar: month, rest: 0, min: LIST_MIN});
             if (fold !== this._fold.folded) {
                 // Right after the opening the bubble is not shown yet: no animation then.
                 const animate = GLib.get_monotonic_time() - this._openedAt > 400000;
@@ -221,7 +239,7 @@ export class StatusBubble {
                 return;   // the layout changes: fitted again once the fold has settled (onSettled)
             }
         }
-        const others = bound(bin) + bound(this._gridSlot());
+        const others = bound(bin);
         const max = listMax({available, others});
         // St's max-height bounds the content box: the list's own padding, border and margins come on top of it.
         const listNode = messages.get_theme_node();

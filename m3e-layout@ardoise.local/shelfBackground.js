@@ -7,12 +7,15 @@
 // (.zorintaskbarPanel) paints a translucent background of its own under the bar: it carries the class too, or its square
 // corners would show behind the rounded ones. No window title or app name is read:
 // only geometry flags of the windows of the active workspace on the primary monitor.
+// Edges: a corner of the shelf is round only when neither of its sides lies on a screen edge, so the bar also carries
+// EDGE_CLASSES for the left and right monitor edges its box reaches (a full-width shelf: both, square everywhere).
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {coversShelf} from './maximizedLogic.js';
+import {coversShelf, touchedEdges} from './maximizedLogic.js';
 
 export const MAXIMIZED_CLASS = 'm3e-shelf-maximized';
+export const EDGE_CLASSES = {left: 'm3e-shelf-edge-left', right: 'm3e-shelf-edge-right'};   // the shelf's box reaches that screen edge
 
 export class ShelfBackground {
     constructor() {
@@ -26,6 +29,7 @@ export class ShelfBackground {
             [display, display.connect('notify::focus-window', () => this._update())],
             [display, display.connect('in-fullscreen-changed', () => this._update())],
             [Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => this._update())],
+            [Main.panel, Main.panel.connect('notify::allocation', () => this._edges())],
         ];
         this._watchWorkspace();
     }
@@ -36,6 +40,7 @@ export class ShelfBackground {
         this._ids = [];
         this._unwatch();
         this._set(false);
+        this._setEdges({left: false, right: false});
     }
 
     // The bar and the taskbar's containers.
@@ -46,6 +51,26 @@ export class ShelfBackground {
             else
                 actor.remove_style_class_name(MAXIMIZED_CLASS);
         }
+    }
+
+    _setEdges(edges) {
+        for (const actor of [Main.panel, ...(global.zorinTaskbar?.panels ?? [])])
+            for (const side of ['left', 'right']) {
+                if (edges[side])
+                    actor.add_style_class_name(EDGE_CLASSES[side]);
+                else
+                    actor.remove_style_class_name(EDGE_CLASSES[side]);
+            }
+    }
+
+    // The bar's box against the primary monitor's.
+    _edges() {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor || !Main.panel.mapped)
+            return;
+        const [x] = Main.panel.get_transformed_position();
+        const [width] = Main.panel.get_transformed_size();
+        this._setEdges(touchedEdges({x, width}, monitor));
     }
 
     _watchWorkspace() {
@@ -97,5 +122,6 @@ export class ShelfBackground {
             maximizedV: w.maximized_vertically,
         }));
         this._set(coversShelf(windows));
+        this._edges();
     }
 }
