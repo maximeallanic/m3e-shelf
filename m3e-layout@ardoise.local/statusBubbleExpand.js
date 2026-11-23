@@ -30,6 +30,7 @@ const SHELF = TOKENS.component.shelf;
 const [CX1, CY1, CX2, CY2] = SHELF.bubbleExpandCurve;
 const MOTION = {courbe: {segments: [[0, 0, CX1, CY1, CX2, CY2, 1, 1]]}, duree: SHELF.bubbleExpandDuration};
 const HOLD = {courbe: {segments: [[0, 0, 1 / 3, 1 / 3, 2 / 3, 2 / 3, 1, 1]]}, duree: 1};
+const LAYOUT_TRIES = 30;   // frames the grid is waited for to be laid out
 const DRAG_SLOP = 8;   // px of vertical travel before a touch is a drag (and not a tap on a tile)
 const PROPERTY = 'm3e-bubble-expanded';
 
@@ -46,6 +47,7 @@ export class QuickSettingsExpand {
         this._ids = [];
         this._tileMenus = new WeakSet();
         this._measured = null;
+        this._clipped = false;
         this._drag = null;
         this._holder = new St.Widget({visible: false});   // carries the virtual property the engine animates
         this._path = proprieteVirtuelle(this._holder, PROPERTY, {lire: () => this._amount, ecrire: v => this.setAmount(v)});
@@ -96,8 +98,7 @@ export class QuickSettingsExpand {
 
     // The collapsed height, measured while the grid is whole (expanded and not clipped): the header, the sliders and the first row.
     measure() {
-        const wasClipped = this._grid.height >= 0;
-        if (wasClipped && this._amount < 1)
+        if (this._clipped)   // positions are the layout's whatever the grid's height, but only the whole grid is measured
             return this._measured ?? this.expandedHeight();
         const items = this._items();
         if (items.length === 0)
@@ -112,10 +113,14 @@ export class QuickSettingsExpand {
         return this._measured;
     }
 
+    // The grid is measured once it is laid out (mapped, with its tiles in their rows), and given its form before the frame is painted.
     _opened() {
         this._release();   // the grid whole, to measure its natural heights
         this._grid.queue_relayout();
+        this._tries = 0;
         this._laterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            if (!this._grid.mapped && ++this._tries < LAYOUT_TRIES)
+                return GLib.SOURCE_CONTINUE;
             this._laterId = 0;
             this._collapsed = this.measure();
             this._expanded = this.expandedHeight();
@@ -169,6 +174,7 @@ export class QuickSettingsExpand {
         if (amount >= 1) {
             this._release();
         } else {
+            this._clipped = true;
             grid.clip_to_allocation = true;
             grid.set_height(Math.round(visible));
             for (const {actor, y, bottom, tile} of this._items())
@@ -181,6 +187,7 @@ export class QuickSettingsExpand {
 
     // The grid as the Shell made it: its natural height, no clip, every child opaque.
     _release() {
+        this._clipped = false;
         this._grid.set_height(-1);
         this._grid.clip_to_allocation = false;
         for (const child of this._grid.get_children())
