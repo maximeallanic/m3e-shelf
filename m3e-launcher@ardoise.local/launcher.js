@@ -13,7 +13,7 @@ import {AppModel} from './appModel.js';
 import {LauncherPanel, METRICS} from './panel.js';
 import {bubbleRect} from './geometry.js';
 import {BUBBLE, bubbleSize} from './metrics.js';
-import {animate, loadEngine} from './motion.js';
+import {animate, loadEngine, themeTokens, timed, LINEAR} from './motion.js';
 
 const SHELF = 'zorin-taskbar@zorinos.com';
 const EXTENSION_ENABLED = 1; // ExtensionState.ACTIVE
@@ -140,8 +140,22 @@ export class Launcher extends EventEmitter {
         this._state = 'opening';
         panel.opacity = 0;
         panel.set_scale(fullscreen ? CLOSE_SCALE : OPEN_SCALE, fullscreen ? CLOSE_SCALE : OPEN_SCALE);
-        animate(panel, {opacity: 255, scale_x: 1, scale_y: 1}, {spring: 'Default', reduced: 'entree',
-            fin: () => { if (this._state === 'opening') this._state = 'open'; }});
+        const fin = () => { if (this._state === 'opening') this._state = 'open'; };
+        const chromium = !fullscreen && this._chromiumMotion();
+        if (chromium) {
+            // Chromium's bubble opening (AppListBubbleView::StartShowAnimation, bottom shelf): the bubble grows from 75 % of its
+            // height, its bottom edge 8 px under its place, to its place; the apps grid slides up from 20 px under its place.
+            const t = chromium;
+            panel.set_pivot_point(0.5, 1);
+            panel.set({opacity: 0, scale_x: 1, scale_y: t.animationHeight, translation_y: t.animationOffset});
+            panel.slideGrid(t.gridSlideOffset);
+            const box = timed(t.openCurve, t.openDuration);
+            animate(panel, {opacity: 255, scale_y: 1, translation_y: 0},
+                {spring: {opacity: timed(LINEAR, t.openDuration), scale_y: box, translation_y: box}, reduced: 'entree', fin});
+            animate(panel.gridActor, {translation_y: 0}, {spring: timed(t.openCurve, t.gridSlideDuration)});
+        } else {
+            animate(panel, {opacity: 255, scale_x: 1, scale_y: 1}, {spring: 'Default', reduced: 'entree', fin});
+        }
         const id = global.stage.connect('after-paint', () => {
             global.stage.disconnect(id);
             this.timings.openMs = (GLib.get_monotonic_time() - t0) / 1000;
@@ -164,9 +178,29 @@ export class Launcher extends EventEmitter {
             this._root.hide();
             panel.opacity = 255;
             panel.set_scale(1, 1);
+            panel.translation_y = 0;
+            panel.slideGrid(0);
         };
-        animate(panel, {opacity: 0, scale_x: CLOSE_SCALE, scale_y: CLOSE_SCALE}, {spring: 'Fast', reduced: 'sortie', fin: done});
+        const chromium = this._mode === 'bubble' && this._chromiumMotion();
+        if (chromium) {
+            // AppListBubbleView::StartHideAnimation: back to 75 % of its height, its bottom 8 px lower, 100 ms, the opacity linear.
+            const t = chromium;
+            const box = timed(t.closeCurve, t.closeDuration);
+            animate(panel, {opacity: 0, scale_y: t.animationHeight, translation_y: t.animationOffset},
+                {spring: {opacity: timed(LINEAR, t.closeDuration), scale_y: box, translation_y: box}, reduced: 'sortie', fin: done});
+        } else {
+            animate(panel, {opacity: 0, scale_x: CLOSE_SCALE, scale_y: CLOSE_SCALE}, {spring: 'Fast', reduced: 'sortie', fin: done});
+        }
         this.emit('open-state-changed', false);
+    }
+
+    // The bubble's motion of Chromium's (component.launcher.*: open-duration, open-curve, close-duration, close-curve,
+    // animation-height, animation-offset, grid-slide-*), from the theme's tokens; null without the M3E engine, which carries them.
+    _chromiumMotion() {
+        const l = themeTokens()?.component?.launcher;
+        return l ? {openDuration: l.openDuration, openCurve: l.openCurve, closeDuration: l.closeDuration, closeCurve: l.closeCurve,
+            animationHeight: l.animationHeight, animationOffset: l.animationOffset, gridSlideOffset: l.gridSlideOffset,
+            gridSlideDuration: l.gridSlideDuration} : null;
     }
 
     // --- internals --------------------------------------------------------------------------------------------------

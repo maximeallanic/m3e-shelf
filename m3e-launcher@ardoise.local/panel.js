@@ -75,6 +75,15 @@ export const LauncherPanel = GObject.registerClass({
         this.connect('destroy', () => this._searchBridge.destroy());
     }
 
+    // The apps grid's actor (the scroll view's content) and its offset below its place while the bubble opens.
+    get gridActor() {
+        return this._content;
+    }
+
+    slideGrid(offset) {
+        this._content.translation_y = offset;
+    }
+
     get entry() {
         return this._entry;
     }
