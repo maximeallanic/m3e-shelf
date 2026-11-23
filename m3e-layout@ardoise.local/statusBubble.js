@@ -26,6 +26,7 @@
 // Do-not-disturb is the quick settings' tile (as ChromeOS's), the lock and power buttons stay in the quick settings' header, and the
 // media controls (GNOME has none in these menus) are not added. The Pixel layout is never touched: this class only lives while the
 // ChromeOS layout does (extension.js).
+import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -93,6 +94,18 @@ export class StatusBubble {
         this._zone = dm._clockDisplay;
         while (this._zone.get_parent() && this._zone.get_parent() !== clockBox)
             this._zone = this._zone.get_parent();
+        // The date is a target of its own for the keyboard and the screen reader too (ChromeOS's DateTray is a tray button): focusable,
+        // named, and Enter or Space opens the calendar.
+        this._zoneState = {can_focus: this._zone.can_focus, accessible_role: this._zone.accessible_role, accessible_name: this._zone.accessible_name,
+            reactive: this._zone.reactive};
+        this._zone.set({can_focus: true, reactive: true, accessible_role: Atk.Role.PUSH_BUTTON, accessible_name: dm.accessible_name || this._name});
+        this._ids.push([this._zone, this._zone.connect('key-press-event', (_a, event) => {
+            const key = event.get_key_symbol();
+            if (key !== Clutter.KEY_Return && key !== Clutter.KEY_KP_Enter && key !== Clutter.KEY_space)
+                return Clutter.EVENT_PROPAGATE;
+            this.toggleCalendar();
+            return Clutter.EVENT_STOP;
+        })]);
         this._sourceActor = dm.menu.sourceActor;
         this._pointerSource = dm.menu._boxPointer.sourceActor;
         dm.menu.sourceActor = this._zone;
@@ -151,6 +164,7 @@ export class StatusBubble {
 
         dm.menu.sourceActor = this._sourceActor;
         dm.menu._boxPointer.sourceActor = this._pointerSource;
+        this._zone.set(this._zoneState);
         const box = menu.box;
         box.remove_style_class_name(BUBBLE_CLASS);
         box.remove_child(messages);

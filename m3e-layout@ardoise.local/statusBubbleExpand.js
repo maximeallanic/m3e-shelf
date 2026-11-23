@@ -3,7 +3,8 @@
 // The status bubble's quick settings in their collapsed and expanded forms, as ChromeOS's UnifiedSystemTrayView has them
 // (Chromium 108, ash/system/unified: unified_system_tray_controller.cc, unified_system_tray_view.cc; the collapsed form is the
 // one the bubble opens in, the notifications above it):
-//   - collapsed: the header, the sliders and ONE row of tiles; expanded: the whole grid;
+//   - collapsed: the header, the sliders (kept: the user's « compact sliders »; Chromium 108 folds them away at 0, UnifiedSlidersContainerView)
+//     and ONE row of tiles; expanded: the whole grid;
 //   - one expanded amount from 0 to 1 drives it. The quick settings' height goes linearly from the collapsed one to the expanded one
 //     (CalculatePreferredSize); the tiles of the rows under the first one fade as the visible height crosses them
 //     (UnifiedSlidersContainerView::UpdateOpacity) and the bubble, anchored on the shelf, grows upward with them;
@@ -26,6 +27,9 @@ import {TOKENS} from './m3e/tokens.js';
 import {childOpacity, clamp01, collapsedBottom, dragAmount, heightAt, settle} from './statusBubbleLogic.js';
 
 export const CHEVRON_CLASS = 'm3e-bubble-chevron';
+// What the Shell's quick settings tiles are: a QuickToggle ('quick-toggle') or a QuickMenuToggle, a button around one ('quick-toggle-has-menu'); the
+// header (system item) and the sliders are the others.
+export const isTile = actor => Boolean(actor.has_style_class_name?.('quick-toggle') || actor.has_style_class_name?.('quick-toggle-has-menu'));
 const SHELF = TOKENS.component.shelf;
 const [CX1, CY1, CX2, CY2] = SHELF.bubbleExpandCurve;
 const MOTION = {courbe: {segments: [[0, 0, CX1, CY1, CX2, CY2, 1, 1]]}, duree: SHELF.bubbleExpandDuration};
@@ -49,8 +53,6 @@ export class QuickSettingsExpand {
         this._measured = null;
         this._clipped = false;
         this._drag = null;
-        this._holder = new St.Widget({visible: false});   // carries the virtual property the engine animates
-        this._path = proprieteVirtuelle(this._holder, PROPERTY, {lire: () => this._amount, ecrire: v => this.setAmount(v)});
 
         // The chevron: a round icon button under the grid, turned half a turn with the amount.
         // Named by the Shell's own catalog (« Quick Settings »: every language the Shell speaks) and exposed as a toggle: its state says
@@ -60,6 +62,9 @@ export class QuickSettingsExpand {
             child: new St.Icon({icon_name: 'pan-up-symbolic'})});
         this._chevron.connect('clicked', () => this.toggle());
         this._chevron.child.set_pivot_point(0.5, 0.5);
+        // The chevron carries the virtual property the engine animates: its timeline runs while the chevron is mapped, with the bubble.
+        this._holder = this._chevron;
+        this._path = proprieteVirtuelle(this._holder, PROPERTY, {lire: () => this._amount, ecrire: v => this.setAmount(v)});
         const box = menu.box;
         box.add_child(this._chevron);
 
@@ -93,7 +98,7 @@ export class QuickSettingsExpand {
     // The tiles and the rest of the grid's children, in the grid's coordinates, once it is laid out at its natural height.
     _items() {
         return this._grid.get_children().filter(c => c.visible).map(c => ({actor: c, y: c.y, bottom: c.y + c.height,
-            tile: c.has_style_class_name?.('quick-toggle') ?? false}));
+            tile: isTile(c)}));
     }
 
     // The collapsed height, measured while the grid is whole (expanded and not clipped): the header, the sliders and the first row.
@@ -274,6 +279,5 @@ export class QuickSettingsExpand {
         retirerPropriete(this._holder, PROPERTY);
         this._menu.box.remove_child(this._chevron);
         this._chevron.destroy();
-        this._holder.destroy();
     }
 }
