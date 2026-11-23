@@ -1,4 +1,4 @@
-# Translation template of m3e-layout (xgettext).
+# Translation template of m3e-layout (xgettext, tests/test-catalogs.sh --write).
 msgid ""
 msgstr ""
 "Project-Id-Version: m3e-layout\n"
@@ -29,50 +29,38 @@ msgid_plural "%s notifications"
 msgstr[0] ""
 msgstr[1] ""
 
-#: statusBubble.js
-msgid "Notifications, calendar and quick settings"
-msgstr ""
-
-#: penTools.js
 msgid "Annotate"
 msgstr ""
 
-#: penTools.js
-msgid "Screenshot"
-msgstr ""
-
-#: penTools.js
-msgid "Capture a region"
-msgstr ""
-
-#: penTools.js
-msgid "Notebook"
-msgstr ""
-
-#: penTools.js
-msgid "Install a notebook app"
-msgstr ""
-
-#: penTools.js
-msgid "Magnifier"
-msgstr ""
-
-#: penTools.js
-msgid "Laser pointer"
-msgstr ""
-
-#: penMenu.js
-msgid "Pen tools"
-msgstr ""
-
-#: penAnnotate.js
 msgid "Undo"
 msgstr ""
 
-#: penAnnotate.js
 msgid "Clear"
 msgstr ""
 
-#: penAnnotate.js
 msgid "Done"
+msgstr ""
+
+msgid "Laser pointer"
+msgstr ""
+
+msgid "Pen tools"
+msgstr ""
+
+msgid "Screenshot"
+msgstr ""
+
+msgid "Capture a region"
+msgstr ""
+
+msgid "Notebook"
+msgstr ""
+
+msgid "Install a notebook app"
+msgstr ""
+
+msgid "Magnifier"
+msgstr ""
+
+msgid "Notifications, calendar and quick settings"
 msgstr ""
