@@ -75,6 +75,7 @@ export class QuickSettingsExpand {
                 this._closed();
         })]);
         this._ids.push([box, box.connect('captured-event', (_a, event) => this._touch(event))]);
+        this._ids.push([this._grid, this._grid.connect('notify::allocation', () => this._fade())]);
     }
 
     get amount() {
@@ -182,12 +183,21 @@ export class QuickSettingsExpand {
             this._clipped = true;
             grid.clip_to_allocation = true;
             grid.set_height(Math.round(visible));
-            for (const {actor, y, bottom, tile} of this._items())
-                actor.opacity = tile && y > this._collapsed - 1 ? Math.round(255 * childOpacity({y, bottom, visible})) : 255;
+            this._fade();
         }
         this._chevron.child.rotation_angle_z = 180 * amount;
         this._chevron.checked = amount >= 0.5;
         this._onChange();
+    }
+
+    // The tiles under the first row fade as the visible height crosses them; read again whenever the grid is laid out (the first
+    // opening lays it out after the form is applied).
+    _fade() {
+        if (!this._clipped)
+            return;
+        const visible = heightAt({collapsed: this._collapsed, expanded: this._expanded, amount: this._amount});
+        for (const {actor, y, bottom, tile} of this._items())
+            actor.opacity = tile && y > this._collapsed - 1 ? Math.round(255 * childOpacity({y, bottom, visible})) : 255;
     }
 
     // The grid as the Shell made it: its natural height, no clip, every child opaque.
