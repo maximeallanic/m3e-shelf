@@ -38,3 +38,47 @@ msgstr[1] "%s varslinger"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Varsler, kalender og hurtiginnstillinger"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Merk opp"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Skjermbilde"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Ta bilde av et område"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Notatbok"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Installer en notatbokapp"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Forstørrelsesglass"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Laserpeker"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Pennverktøy"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Angre"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Tøm"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Ferdig"

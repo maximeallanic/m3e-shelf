@@ -38,6 +38,8 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js'
 import * as Main from 'resource:///org/gnome/shell/ui/main.js'
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js'
 import * as Util from 'resource:///org/gnome/shell/misc/util.js'
+import { PenLongPress } from './penLongPress.js'
+import { addContextMenuGestures } from './contextMenuGestures.js'
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js'
 import { EventEmitter } from 'resource:///org/gnome/shell/misc/signals.js'
 
@@ -130,31 +132,6 @@ export const TaskbarAppIcon = GObject.registerClass(
 
       this._signalsHandler = new Utils.GlobalSignalsHandler()
       this._timeoutsHandler = new Utils.TimeoutsHandler()
-
-      // Fix touchscreen issues before the listener is added by the parent constructor.
-      this._onTouchEvent = function (actor, event) {
-        if (event.type() == Clutter.EventType.TOUCH_BEGIN) {
-          // Open the popup menu on long press.
-          this._setPopupTimeout()
-        } else if (
-          this._menuTimeoutId != 0 &&
-          (event.type() == Clutter.EventType.TOUCH_END ||
-            event.type() == Clutter.EventType.TOUCH_CANCEL)
-        ) {
-          // Activate/launch the application.
-          this.activate(1)
-          this._removeMenuTimeout()
-        }
-        // Disable dragging via touch screen as it's buggy as hell. Not perfect for tablet users, but the alternative is way worse.
-        // Also, EVENT_PROPAGATE launches applications twice with this solution, so this.activate(1) above must only be called if there's already a window.
-        return Clutter.EVENT_STOP
-      }
-      // Hack for missing TOUCH_END event.
-      this._onLeaveEvent = function () {
-        this.fake_release()
-        if (this._menuTimeoutId != 0) this.activate(1) // Activate/launch the application if TOUCH_END didn't fire.
-        this._removeMenuTimeout()
-      }
 
       this._dot.set_width(0)
       this._isGroupApps = SETTINGS.get_boolean('group-apps')
@@ -648,7 +625,6 @@ export const TaskbarAppIcon = GObject.registerClass(
     }
 
     popupMenu() {
-      this._removeMenuTimeout()
       this.fake_release()
 
       if (!this._menu) {
@@ -1827,23 +1803,18 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
     this.realShowAppsIcon.show(false)
 
     // Re-use appIcon methods
-    this._removeMenuTimeout = AppDisplay.AppIcon.prototype._removeMenuTimeout
-    this._setPopupTimeout = AppDisplay.AppIcon.prototype._setPopupTimeout
     this._onKeyboardPopupMenu =
       AppDisplay.AppIcon.prototype._onKeyboardPopupMenu
 
-    // No action on clicked (showing of the appsview is controlled elsewhere)
-    this._onClicked = () => this._removeMenuTimeout()
-
-    this.actor.connect('leave-event', this._onLeaveEvent.bind(this))
     this.actor.connect('button-press-event', this._onButtonPress.bind(this))
-    this.actor.connect('touch-event', this._onTouchEvent.bind(this))
-    this.actor.connect('clicked', this._onClicked.bind(this))
     this.actor.connect('popup-menu', this._onKeyboardPopupMenu.bind(this))
+    // M3E: a long press of the pen asks m3e-layout for its radial menu (penLongPress.js); mouse and touch long presses and
+    // the right click open the context menu through the gestures of an application icon (contextMenuGestures.js).
+    this._pen = new PenLongPress(this.actor, () => dtpPanel.monitor?.index ?? 0)
+    addContextMenuGestures(this.actor, () => this.popupMenu())
 
     this._menu = null
     this._menuManager = new PopupMenu.PopupMenuManager(this.actor)
-    this._menuTimeoutId = 0
 
     this.realShowAppsIcon._dtpPanel = dtpPanel
     Taskbar.extendDashItemContainer(this.realShowAppsIcon)
@@ -1874,24 +1845,7 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
   }
 
   _onButtonPress(_actor, event) {
-    let button = event.get_button()
-    if (button == 1) {
-      this._setPopupTimeout()
-    } else if (button == 3) {
-      this.popupMenu()
-      return Clutter.EVENT_STOP
-    }
-    return Clutter.EVENT_PROPAGATE
-  }
-
-  _onLeaveEvent() {
-    this.actor.fake_release()
-    this._removeMenuTimeout()
-  }
-
-  _onTouchEvent(actor, event) {
-    if (event.type() == Clutter.EventType.TOUCH_BEGIN) this._setPopupTimeout()
-
+    if (event.get_button() == 1) this._pen.press(event)
     return Clutter.EVENT_PROPAGATE
   }
 
@@ -1946,7 +1900,6 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
   }
 
   popupMenu(sourceActor = null) {
-    this._removeMenuTimeout()
     this.actor.fake_release()
     this.createMenu()
 
@@ -1970,9 +1923,12 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
   }
 
   destroy() {
+    this._pen.destroy()
     if (this._menu) {
       this._menu.close()
-      this._menu.actor.destroy()
+      // The menu, not only its actor: PopupMenu.destroy () also drops the system-modal-opened handler that would close a
+      // destroyed menu the next time the screenshot UI opens.
+      this._menu.destroy()
       this._menu = null
     }
 

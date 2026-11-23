@@ -15,5 +15,10 @@
       <summary>Shelf settings saved while the hotseat is on</summary>
       <description>JSON of the Zorin Taskbar keys the hotseat (tablet mode on the ChromeOS layout) changed, with their previous values; empty when the hotseat is off. Read at start to put the keys back after a crash.</description>
     </key>
+    <key type="s" name="pen-notebook-app">
+      <default>'com.github.flxzt.rnote'</default>
+      <summary>Handwriting notebook of the pen menu</summary>
+      <description>Application id (without .desktop) the pen menu's notebook item opens first. When it is not installed the other known notebook apps are tried (Xournal++), then the item offers to install this one from the software centre.</description>
+    </key>
   </schema>
 </schemalist>

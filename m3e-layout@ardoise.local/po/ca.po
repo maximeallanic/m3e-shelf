@@ -38,3 +38,47 @@ msgstr[1] "%s notificacions"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "Notificacions, calendari i paràmetres ràpids"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "Anota"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "Captura de pantalla"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "Captura una regió"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "Quadern"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "Instal·la una aplicació de quadern"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "Lupa"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "Punter làser"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "Eines del llapis"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "Desfés"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "Esborra-ho tot"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "Fet"

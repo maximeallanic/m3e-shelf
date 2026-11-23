@@ -35,3 +35,47 @@ msgstr[0] "%s 条通知"
 #: statusBubble.js
 msgid "Notifications, calendar and quick settings"
 msgstr "通知、日历和快速设置"
+
+#: penTools.js
+msgid "Annotate"
+msgstr "批注"
+
+#: penTools.js
+msgid "Screenshot"
+msgstr "截图"
+
+#: penTools.js
+msgid "Capture a region"
+msgstr "截取区域"
+
+#: penTools.js
+msgid "Notebook"
+msgstr "笔记本"
+
+#: penTools.js
+msgid "Install a notebook app"
+msgstr "安装笔记本应用"
+
+#: penTools.js
+msgid "Magnifier"
+msgstr "放大镜"
+
+#: penTools.js
+msgid "Laser pointer"
+msgstr "激光笔"
+
+#: penMenu.js
+msgid "Pen tools"
+msgstr "手写笔工具"
+
+#: penAnnotate.js
+msgid "Undo"
+msgstr "撤销"
+
+#: penAnnotate.js
+msgid "Clear"
+msgstr "清除"
+
+#: penAnnotate.js
+msgid "Done"
+msgstr "完成"
