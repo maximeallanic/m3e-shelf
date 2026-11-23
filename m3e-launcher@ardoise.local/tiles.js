@@ -20,9 +20,9 @@ const PREVIEW_COUNT = 4;
 // A grid of `columns` homogeneous cells filled in reading order. Clutter.GridLayout does not mirror its columns in a
 // right-to-left direction (the Shell's own icon grid mirrors them itself): the tiles are placed by the grid's direction,
 // and again when the direction changes (a grid is made before its parent gives it the session's direction).
-export function buildGrid(tiles, columns) {
+export function buildGrid(tiles, columns, {columnGap = 0, rowGap = 0} = {}) {
     const layout = new Clutter.GridLayout({row_homogeneous: true, column_homogeneous: true,
-        orientation: Clutter.Orientation.HORIZONTAL});
+        orientation: Clutter.Orientation.HORIZONTAL, column_spacing: columnGap, row_spacing: rowGap});
     const grid = new St.Widget({layout_manager: layout, x_align: Clutter.ActorAlign.START,
         style_class: 'icon-grid m3e-launcher-grid'});
     let placed = null;

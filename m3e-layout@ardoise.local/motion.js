@@ -5,7 +5,7 @@
 // the reduced-motion handling are the theme's, not curves of our own.
 import St from 'gi://St';
 
-export {animer, etatCourant, toutArreter, mouvementReduit} from './m3e/animer.js';
+export {animer, etatCourant, toutArreter, mouvementReduit, proprieteVirtuelle, retirerPropriete} from './m3e/animer.js';
 
 // Springs by role (token names of m3e/tokens.js RESSORTS).
 export const SPRING = {

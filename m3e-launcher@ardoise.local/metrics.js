@@ -16,6 +16,7 @@ export const BUBBLE = {
     sectionGap: 16,
     tileWidth: 80,
     tileHeight: 88,
+    tileRowGap: 16,
     tileIcon: 48,
     columns: 5,
 };

@@ -1,38 +1,45 @@
 // Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
 //
-// One status button, one bubble (ChromeOS's unified system tray bubble: notifications, calendar and quick settings in one
-// panel, opened from one button at the shelf's end corner). The Shell has two buttons with a menu each, the clock's
-// (dateMenu: notification list + calendar + events) and the quick settings'; on the ChromeOS layout this module makes them one,
-// without a copy and without replacing a method of the Shell's menus:
-//   - the button (named by the extension's catalog, as it holds the three): the quick settings button (statusArea.quickSettings) takes the clock's box (indicators of the notifications
-//     and the clock) next to its own indicators, in a row; the clock's button stays in the panel, empty and hidden (the layout
-//     preset hides it, presets.js), so a click, a touch or the keyboard on the pill is one target and one menu;
-//   - the bubble: the quick settings menu's card gets, above its grid, the clock menu's notification list and its calendar
-//     column (the very actors, moved): notifications, calendar, quick settings, nearest the button, as ChromeOS stacks them.
-//     The quick settings' own code (the submenu overlay bound to the grid, qsScroll.js wrapping the grid in a scroll view)
-//     is untouched: only siblings are added above the grid;
+// One status button, one bubble (ChromeOS's unified system tray: the notifications above the quick settings, opened from one button at
+// the shelf's end corner; the calendar is a bubble of its own, opened from the date). The Shell has two buttons with a menu each, the
+// clock's (dateMenu: notification list + calendar + events) and the quick settings'; on the ChromeOS layout this module makes them one
+// pill, without a copy and without replacing a method of the Shell's menus:
+//   - the pill: the quick settings button (statusArea.quickSettings) takes the clock's box (indicators of the notifications and the
+//     clock) next to its own indicators, in a row; the clock's button stays in the panel, empty and hidden (the layout preset hides it,
+//     presets.js). A press on the pill opens the quick settings bubble, a press on the DATE opens the calendar (below);
+//   - the bubble: the quick settings menu's card gets, above its grid, the clock menu's notification list (the very actor, moved):
+//     notifications, then the quick settings nearest the button, as ChromeOS stacks them. The quick settings' own code (the submenu
+//     overlay bound to the grid, qsScroll.js wrapping the grid in a scroll view) is untouched: only a sibling is added above the grid.
+//     The quick settings open collapsed (the header, the sliders and one row of tiles); a chevron and a drag expand them to the whole
+//     grid, and back, on ChromeOS's own motion (statusBubbleExpand.js);
+//   - the calendar: the clock menu's own popover, whose notification list has moved to the bubble: the calendar and its events, anchored
+//     on the date in the pill (as ChromeOS's DateTray opens its calendar bubble from the date), one menu at a time with the quick
+//     settings';
 //   - the entry points: Super+N (toggle-message-tray) and Super+S call Main.panel.toggleCalendar / toggleQuickSettings, and the
-//     notification code calls Main.panel.closeCalendar when one is activated: all three now act on the one menu;
-//   - the height: the card is bounded by the work area (qsScroll.js sets its max-height; without it the work area less the
-//     gaps); the notification list takes what the calendar and the quick settings leave (statusBubbleLogic.js), and scrolls,
-//     so it shrinks first;
+//     notification code calls Main.panel.closeCalendar when one is activated: the notifications are in the quick settings' bubble now,
+//     so all three act on it;
+//   - the height: the card is bounded by the work area (qsScroll.js sets its max-height; without it the work area less the gaps); the
+//     notification list takes what the quick settings leave (statusBubbleLogic.js), at their expanded height so that it does not move
+//     while they slide, and scrolls, so it shrinks first;
+//   - the overview closes the bubble, so that the pill leaves the selected state its open menu holds;
 //   - disabling puts every actor, signal, class and method back where the Shell had it (the clock's menu is whole again).
-// Do-not-disturb is the quick settings' tile (as ChromeOS's), the lock and power buttons stay in the quick settings' header,
-// and the media controls (GNOME has none in these menus) are not added. The Pixel layout is never touched: this class only
-// lives while the ChromeOS layout does (extension.js).
+// Do-not-disturb is the quick settings' tile (as ChromeOS's), the lock and power buttons stay in the quick settings' header, and the
+// media controls (GNOME has none in these menus) are not added. The Pixel layout is never touched: this class only lives while the
+// ChromeOS layout does (extension.js).
+import Atk from 'gi://Atk';
+import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
+import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {CalendarFold} from './calendarFold.js';
-import {foldNeeded} from './calendarFoldLogic.js';
-import {LIST_MIN, contentLimit, listMax} from './statusBubbleLogic.js';
+import {QuickSettingsExpand} from './statusBubbleExpand.js';
+import {contentLimit, listMax} from './statusBubbleLogic.js';
 
 export const SINGLE_CLASS = 'm3e-shelf-status-single';   // on the pill: one button
 export const BUBBLE_CLASS = 'm3e-status-bubble';         // on the card (the quick settings menu's box)
 export const NOTIFICATIONS_CLASS = 'm3e-bubble-notifications';
-export const CALENDAR_CLASS = 'm3e-bubble-calendar';
 const ROW_CLASS = 'm3e-status-pill-row';
 const GAP = 8;   // logical px kept above the shelf and at the top when nothing else bounds the card
 
@@ -47,21 +54,18 @@ export class StatusBubble {
         const menu = this._menu = qs?.menu;
         const clockBox = dm?.get_first_child();
         const messages = this._messages = dm?._messageList;
-        const bin = this._bin = messages?.get_parent()?.get_parent();
-        if (!menu?._grid || !menu.box || !qs._indicators || !clockBox || !bin || bin.get_parent() !== dm.menu.box) {
+        const hbox = messages?.get_parent();
+        if (!menu?._grid || !menu.box || !qs._indicators || !clockBox || !hbox || !dm._clockDisplay) {
             console.warn('m3e-layout: status bubble: the quick settings or clock menu has not the expected tree, left as it is');
             this._qs = null;
             return;
         }
-        this._hbox = messages.get_parent();
-        this._messagesIndex = this._hbox.get_children().indexOf(messages);
-        this._binIndex = dm.menu.box.get_children().indexOf(bin);
+        this._hbox = hbox;
+        this._messagesIndex = hbox.get_children().indexOf(messages);
         this._clockBox = clockBox;
         this._ids = [];
         this._fitId = 0;
         this._lastMax = undefined;
-        this._userUnfolded = false;   // the month was asked for: it stays until the bubble closes
-        this._openedAt = 0;
 
         // The pill: indicators of the quick settings, then the clock's box, in one row (ButtonBox lays out its first child only).
         const row = this._row = new St.BoxLayout({style_class: ROW_CLASS, y_expand: true});
@@ -74,44 +78,65 @@ export class StatusBubble {
         this._name = qs.accessible_name;
         qs.accessible_name = t._('Notifications, calendar and quick settings');
 
-        // The bubble: notifications and calendar above the quick settings' grid (or its scroll view).
+        // The bubble: the notification list above the quick settings' grid (or its scroll view).
         const box = menu.box;
         const at = Math.max(0, box.get_children().indexOf(this._gridSlot()));
-        this._hbox.remove_child(messages);
-        dm.menu.box.remove_child(bin);
+        hbox.remove_child(messages);
         messages.add_style_class_name(NOTIFICATIONS_CLASS);
-        bin.add_style_class_name(CALENDAR_CLASS);
         box.insert_child_at_index(messages, at);
-        box.insert_child_at_index(bin, at + 1);
         box.add_style_class_name(BUBBLE_CLASS);
         messages.setCaptureContainer(menu.actor);
-        // The calendar stays compact: the big date header repeats the pill's clock, the month's own header names the month.
-        this._dateShown = dm._date.visible;
-        dm._date.visible = false;
 
-        // The calendar folds to the current week when the month leaves the list no room (calendarFold.js).
-        this._fold = new CalendarFold(dm._calendar, {
-            onUnfold: () => {
-                this._userUnfolded = true;
-                this._fold.unfold(true);
-            },
-            onSettled: () => this._queueFit(),
-        });
+        // The quick settings open collapsed; the chevron and a drag expand them.
+        this._expand = new QuickSettingsExpand(menu, () => this._queueFit());
 
-        // What the clock menu did when it opened: today selected.
+        // The calendar: the clock menu's popover anchors on the date, which a press on the pill opens it from.
+        this._zone = dm._clockDisplay;
+        while (this._zone.get_parent() && this._zone.get_parent() !== clockBox)
+            this._zone = this._zone.get_parent();
+        // The date is a target of its own for the keyboard and the screen reader too (ChromeOS's DateTray is a tray button): focusable,
+        // named, and Enter or Space opens the calendar.
+        this._zoneState = {can_focus: this._zone.can_focus, accessible_role: this._zone.accessible_role, accessible_name: this._zone.accessible_name,
+            reactive: this._zone.reactive};
+        this._zone.set({can_focus: true, reactive: true, accessible_role: Atk.Role.PUSH_BUTTON, accessible_name: dm.accessible_name || this._name});
+        this._ids.push([this._zone, this._zone.connect('key-press-event', (_a, event) => {
+            const key = event.get_key_symbol();
+            if (key !== Clutter.KEY_Return && key !== Clutter.KEY_KP_Enter && key !== Clutter.KEY_space)
+                return Clutter.EVENT_PROPAGATE;
+            this.toggleCalendar();
+            return Clutter.EVENT_STOP;
+        })]);
+        this._sourceActor = dm.menu.sourceActor;
+        this._pointerSource = dm.menu._boxPointer.sourceActor;
+        dm.menu.sourceActor = this._zone;
+        dm.menu._boxPointer.sourceActor = this._zone;
+        this._ids.push([qs, qs.connect('captured-event', (_a, event) => this._pressed(event))]);
+        // The pill is selected while either of its bubbles is open (the Shell sets this on the button of the menu that opens).
+        this._ids.push([dm.menu, dm.menu.connect('open-state-changed', (_m, open) => {
+            if (open)
+                qs.add_style_pseudo_class('active');
+            else if (!menu.isOpen)
+                qs.remove_style_pseudo_class('active');
+        })]);
+
+        // (the quick settings' own handler takes the selected state off when its menu closes to give way to the calendar's)
         this._ids.push([menu, menu.connect('open-state-changed', (_m, open) => {
-            if (open) {
-                this._userUnfolded = false;
-                this._openedAt = GLib.get_monotonic_time();
-                this._opened();
-            }
+            if (!open && dm.menu.isOpen)
+                qs.add_style_pseudo_class('active');
             this._queueFit();
         })]);
-        for (const actor of [bin, messages, menu._grid, box])
+        for (const actor of [messages, menu._grid, box])
             this._ids.push([actor, actor.connect('notify::height', () => this._queueFit())]);
         this._ids.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => this._queueFit())]);
+        // The overview takes the stage's grab and the key focus and says nothing to an open menu: nothing in the Shell closes it, so
+        // the bubble stayed open under (over) the overview and its button kept the selected state the open menu holds. A bubble
+        // gives way to the overview, as the launcher's does (launcher.js _connectClosers), and the button follows its menu's state.
+        this._ids.push([Main.overview, Main.overview.connect('showing', () => {
+            menu.close(BoxPointer.PopupAnimation.FULL);
+            dm.menu.close(BoxPointer.PopupAnimation.FULL);
+        })]);
 
-        // Super+N, Super+S and the notification code's closeCalendar() act on the one menu.
+        // Super+N, Super+S and the notification code's closeCalendar() act on the one bubble.
         const panel = this._panel = Main.panel;
         panel.toggleCalendar = () => panel.toggleQuickSettings();
         panel.closeCalendar = () => panel.closeQuickSettings();
@@ -131,21 +156,22 @@ export class StatusBubble {
         const panel = this._panel;
         delete panel.toggleCalendar;
         delete panel.closeCalendar;
-        const {_qs: qs, _dm: dm, _menu: menu, _messages: messages, _bin: bin, _row: row} = this;
+        const {_qs: qs, _dm: dm, _menu: menu, _messages: messages, _row: row} = this;
         menu.close(false);
-        this._fold.destroy();
+        dm.menu.close(false);
+        this._expand.destroy();
+        qs.remove_style_pseudo_class('active');
 
+        dm.menu.sourceActor = this._sourceActor;
+        dm.menu._boxPointer.sourceActor = this._pointerSource;
+        this._zone.set(this._zoneState);
         const box = menu.box;
         box.remove_style_class_name(BUBBLE_CLASS);
         box.remove_child(messages);
-        box.remove_child(bin);
         messages.remove_style_class_name(NOTIFICATIONS_CLASS);
-        bin.remove_style_class_name(CALENDAR_CLASS);
         messages.style = null;
         messages.setCaptureContainer(dm.menu.actor);
-        dm._date.visible = this._dateShown;
         this._hbox.insert_child_at_index(messages, this._messagesIndex);
-        dm.menu.box.insert_child_at_index(bin, this._binIndex);
 
         qs.remove_style_class_name(SINGLE_CLASS);
         qs.accessible_name = this._name;
@@ -167,13 +193,34 @@ export class StatusBubble {
         return slot;
     }
 
-    // Opening the clock menu selected today; the calendar is part of this bubble now.
-    _opened() {
+    // A press (or a touch) on the date opens the calendar; anywhere else on the pill the bubble.
+    _pressed(event) {
+        const type = event.type();
+        if (type !== Clutter.EventType.BUTTON_PRESS && type !== Clutter.EventType.TOUCH_BEGIN)
+            return Clutter.EVENT_PROPAGATE;
+        if (type === Clutter.EventType.BUTTON_PRESS && event.get_button() !== Clutter.BUTTON_PRIMARY)
+            return Clutter.EVENT_PROPAGATE;
+        if (!this._zone.contains(global.stage.get_event_actor(event)))
+            return Clutter.EVENT_PROPAGATE;
+        this.toggleCalendar();
+        return Clutter.EVENT_STOP;
+    }
+
+    // The calendar bubble: opened from the date, which closes the quick settings' (the Shell's menu manager does).
+    toggleCalendar() {
+        if (!this._qs)
+            return;
         const dm = this._dm;
+        if (dm.menu.isOpen) {
+            dm.menu.close(BoxPointer.PopupAnimation.FULL);
+            return;
+        }
+        // What the clock menu did when it opened: today selected.
         const now = new Date();
         dm._calendar.setDate(now);
         dm._date.setDate(now);
         dm._eventsItem.setDate(now);
+        dm.menu.open(BoxPointer.PopupAnimation.FULL);
     }
 
     // Once the layout of the frame is done (the sizes it reads are the laid-out ones).
@@ -187,9 +234,9 @@ export class StatusBubble {
         });
     }
 
-    // The notification list's bound: the card's content height less the calendar and the quick settings (with their margins).
+    // The notification list's bound: the card's content height less the quick settings at their expanded height (and the chevron).
     _fit() {
-        const {_menu: menu, _messages: messages, _bin: bin} = this;
+        const {_menu: menu, _messages: messages} = this;
         if (!this._qs || !menu.isOpen)
             return;
         const scale = scaleFactor();
@@ -202,26 +249,7 @@ export class StatusBubble {
             available = contentLimit({workAreaHeight: area.height, gap: GAP, chrome}) -
                 (node.get_vertical_padding() + node.get_border_width(St.Side.TOP) + node.get_border_width(St.Side.BOTTOM));
         }
-        // Clutter's preferred height of an actor already includes its margins.
-        const bound = a => a.get_preferred_height(-1)[1];
-        // The calendar folds to the week when, month shown, the list would fall under its minimum; the month the user asked for stays.
-        if (this._fold.busy)
-            return;
-        const delta = this._fold.delta();
-        if (delta > 0) {
-            const month = bound(bin) + (this._fold.folded ? delta : 0);
-            const fold = !this._userUnfolded && foldNeeded({available, calendar: month, rest: bound(this._gridSlot()), min: LIST_MIN});
-            if (fold !== this._fold.folded) {
-                // Right after the opening the bubble is not shown yet: no animation then.
-                const animate = GLib.get_monotonic_time() - this._openedAt > 400000;
-                if (fold)
-                    this._fold.fold(animate);
-                else
-                    this._fold.unfold(animate);
-                return;   // the layout changes: fitted again once the fold has settled (onSettled)
-            }
-        }
-        const others = bound(bin) + bound(this._gridSlot());
+        const others = this._expand.expandedHeight() + this._expand.chevronHeight();
         const max = listMax({available, others});
         // St's max-height bounds the content box: the list's own padding, border and margins come on top of it.
         const listNode = messages.get_theme_node();

@@ -19,7 +19,7 @@ import {BUBBLE} from './metrics.js';
 
 export const METRICS = {
     bubble: {tileWidth: BUBBLE.tileWidth, tileHeight: BUBBLE.tileHeight, size: BUBBLE.tileIcon, columns: BUBBLE.columns,
-        recent: BUBBLE.columns},
+        recent: BUBBLE.columns, rowGap: BUBBLE.tileRowGap, columnGap: 0},
     fullscreen: {tileWidth: 128, tileHeight: 136, size: 64, columns: 0, recent: 6},
 };
 
@@ -75,6 +75,15 @@ export const LauncherPanel = GObject.registerClass({
         this.connect('destroy', () => this._searchBridge.destroy());
     }
 
+    // The apps grid's actor (the scroll view's content) and its offset below its place while the bubble opens.
+    get gridActor() {
+        return this._content;
+    }
+
+    slideGrid(offset) {
+        this._content.translation_y = offset;
+    }
+
     get entry() {
         return this._entry;
     }
@@ -85,13 +94,15 @@ export const LauncherPanel = GObject.registerClass({
 
     // Grid columns of the current width (full screen: as many as fit).
     setWidth(width) {
-        // Bubble: the grid fills the card's width less its margins, as ChromeOS scales its dense config (AppListConfig
-        // scale_x): a tile is a fifth of what is left.
+        // Bubble: the tiles keep their size and the columns spread to the edges of the card's width less its margins, the
+        // space left shared between them (ScrollableAppsGridView::GetTilePadding: width_to_distribute / (2 x spaces)), the rows
+        // a tile's own vertical padding apart.
         let changed = false;
         if (this._metrics.columns) {
-            const tileWidth = Math.floor((width - 2 * BUBBLE.sectionGap) / this._metrics.columns);
-            changed = tileWidth !== this._metrics.tileWidth;
-            this._metrics.tileWidth = tileWidth;
+            const gap = Math.max(0, Math.floor((width - 2 * BUBBLE.sectionGap - this._metrics.columns * this._metrics.tileWidth) /
+                (this._metrics.columns - 1)));
+            changed = gap !== this._metrics.columnGap;
+            this._metrics.columnGap = gap;
         }
         const columns = this._metrics.columns || fullscreenColumns(width, this._metrics.tileWidth);
         if (columns === this._columns && !changed)
@@ -109,21 +120,21 @@ export const LauncherPanel = GObject.registerClass({
         this._showPage();
     }
 
-    _tile(app) {
-        const tile = new LauncherAppIcon(app, this._metrics);
+    _tile(app, metrics = this._metrics) {
+        const tile = new LauncherAppIcon(app, metrics);
         tile.connect('launched', () => this.emit('launched'));
         return tile;
     }
 
     _grid(items) {
-        return buildGrid(items, this._columns);
+        return buildGrid(items, this._columns, {columnGap: this._metrics.columnGap ?? 0, rowGap: this._metrics.rowGap ?? 0});
     }
 
     // The main page: recent apps and the grid of apps and folders. A folder is not a page: it opens over it (folderPanel.js).
     _showPage() {
         this._content.destroy_all_children();
         // One column of exactly `columns` tiles, centred: headings and the grids share its edges.
-        this._content.set_width(this._columns * this._metrics.tileWidth);
+        this._content.set_width(this._columns * this._metrics.tileWidth + (this._columns - 1) * (this._metrics.columnGap ?? 0));
         this._tiles = [];
         if (this._recent.length > 0) {
             this._content.add_child(new St.Label({text: _('Recent apps'), style_class: 'm3e-launcher-heading',
@@ -149,8 +160,10 @@ export const LauncherPanel = GObject.registerClass({
     _openFolder(entry, source) {
         if (this._folder)
             return;
-        const overlay = new FolderOverlay({host: this, entry, source, metrics: this._metrics,
-            tiles: entry.apps.map(app => this._tile(app))});
+        // The open folder's tiles take a whole column of the grid (a tile and the space beside it), as they always have.
+        const metrics = {...this._metrics, tileWidth: this._metrics.tileWidth + (this._metrics.columnGap ?? 0), columnGap: 0, rowGap: 0};
+        const overlay = new FolderOverlay({host: this, entry, source, metrics,
+            tiles: entry.apps.map(app => this._tile(app, metrics))});
         overlay.connect('rename', (_o, name) => this._model.renameFolder(entry.id, name));
         overlay.connect('edited', () => this.focusSearch());
         overlay.connect('closed', () => this._folderGone(overlay, entry, source));

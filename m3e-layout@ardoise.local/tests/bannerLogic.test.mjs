@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {POPUP_GAP, bubbleLift, slideFrom} from '../bannerLogic.js';
-import {coversShelf} from '../maximizedLogic.js';
+import {coversShelf, touchedEdges} from '../maximizedLogic.js';
 
 test('Chromium keeps 8 between popups and a bubble (kMarginBetweenPopups on ChromeOS)', () => {
     assert.equal(POPUP_GAP, 8);
@@ -52,4 +52,14 @@ test('the shelf is square only under a maximized or fullscreen window on the pri
     assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, minimized: true})]), false);
     assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, primary: false})]), false);
     assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, normal: false})]), false);
+});
+
+test('a shelf reaching a monitor edge is square on that side; one clear of both edges keeps its round corners', () => {
+    const monitor = {x: 0, width: 1410};
+    assert.deepEqual(touchedEdges({x: 0, width: 1410}, monitor), {left: true, right: true});
+    assert.deepEqual(touchedEdges({x: 0, width: 800}, monitor), {left: true, right: false});
+    assert.deepEqual(touchedEdges({x: 610, width: 800}, monitor), {left: false, right: true});
+    assert.deepEqual(touchedEdges({x: 100, width: 1000}, monitor), {left: false, right: false});
+    // a second monitor on the right: the edges are the monitor's own
+    assert.deepEqual(touchedEdges({x: 1410, width: 1920}, {x: 1410, width: 1920}), {left: true, right: true});
 });
