@@ -2,7 +2,7 @@
 // Pure rules of the pen menu's ring and of the long press: node --test m3e-layout@ardoise.local/tests
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {EDGE, ITEM_SIZE, MAX_WIDTH, MIN_WIDTH, RING_RADIUS, STEADY_WIDTH, labelPosition, minStep, nextIndex, ringLayout, strokeWidth} from '../penLogic.js';
+import {EDGE, ITEM_SIZE, MAX_WIDTH, MIN_WIDTH, RING_RADIUS, STEADY_WIDTH, labelPosition, minStep, nextIndex, pressureFromAxes, ringLayout, strokeWidth} from '../penLogic.js';
 import {LONG_PRESS_MS, LongPressTracker, SLOP_PX} from '../../src/penTracker.js';
 
 const screen = {x: 0, y: 0, width: 1410, height: 940};
@@ -116,4 +116,24 @@ test('a label stands outward of its item and never leaves the monitor', () => {
         const p = labelPosition({center: c, item, size, bounds: screen});
         assert.ok(p.x >= EDGE && p.x + size.width <= screen.width - EDGE && p.y >= EDGE && p.y + size.height <= screen.height - EDGE);
     }
+});
+
+const PRESSURE = 3;   // Clutter.InputAxis.PRESSURE
+
+test('pressure comes out of the axes array, clamped to 0..1', () => {
+    const axes = [0, 10, 20, 0.5, 0, 0, 0, 0, 0, 0];
+    assert.equal(pressureFromAxes(axes, PRESSURE), 0.5);
+    assert.equal(pressureFromAxes(new Float64Array([0, 0, 0, 1.7]), PRESSURE), 1);
+    assert.equal(pressureFromAxes([0, 0, 0, -0.2], PRESSURE), 0);
+});
+
+test('no pressure when the event has no readable axes, so the ink keeps its steady width', () => {
+    for (const bad of [null, undefined, 4.2, 'axes', {}, [], [1, 10], [0, 0, 0, NaN], [0, 0, 0, 'x']])
+        assert.equal(pressureFromAxes(bad, PRESSURE), null, String(bad));
+    assert.equal(strokeWidth(pressureFromAxes(null, PRESSURE)), STEADY_WIDTH);
+});
+
+test('a tool without a pressure axis gives none, whatever its zero-filled array says', () => {
+    assert.equal(pressureFromAxes([0, 0, 0, 0], PRESSURE, false), null);
+    assert.equal(pressureFromAxes([0, 0, 0, 0], PRESSURE, true), 0);
 });
