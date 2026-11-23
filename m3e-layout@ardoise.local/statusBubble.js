@@ -106,7 +106,12 @@ export class StatusBubble {
                 qs.remove_style_pseudo_class('active');
         })]);
 
-        this._ids.push([menu, menu.connect('open-state-changed', () => this._queueFit())]);
+        // (the quick settings' own handler takes the selected state off when its menu closes to give way to the calendar's)
+        this._ids.push([menu, menu.connect('open-state-changed', (_m, open) => {
+            if (!open && dm.menu.isOpen)
+                qs.add_style_pseudo_class('active');
+            this._queueFit();
+        })]);
         for (const actor of [messages, menu._grid, box])
             this._ids.push([actor, actor.connect('notify::height', () => this._queueFit())]);
         this._ids.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => this._queueFit())]);

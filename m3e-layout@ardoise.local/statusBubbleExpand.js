@@ -91,7 +91,7 @@ export class QuickSettingsExpand {
     // The tiles and the rest of the grid's children, in the grid's coordinates, once it is laid out at its natural height.
     _items() {
         return this._grid.get_children().filter(c => c.visible).map(c => ({actor: c, y: c.y, bottom: c.y + c.height,
-            tile: c.has_style_class_name('quick-toggle')}));
+            tile: c.has_style_class_name?.('quick-toggle') ?? false}));
     }
 
     // The collapsed height, measured while the grid is whole (expanded and not clipped): the header, the sliders and the first row.
