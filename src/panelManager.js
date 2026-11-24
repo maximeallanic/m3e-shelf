@@ -690,6 +690,12 @@ export const PanelManager = class {
       panelBox = new Utils.createBoxLayout({ name: 'panelBox' })
     } else {
       panelBox = Main.layoutManager.panelBox
+      // The stock box is lent to the shelf in whatever state its last user left it, and outlives every reset and every
+      // disable of the extension. A slide that never ended (a hide or the hotseat cut short by a relayout, a lock, a restart of
+      // the extension) leaves it translated by the shelf's thickness: shown, but painted below its monitor. Only the intellihide
+      // started from rest (and only when it is on): the shelf always does.
+      panelBox.remove_all_transitions()
+      panelBox.set({ translation_x: 0, translation_y: 0, visible: true })
       Main.layoutManager._untrackActor(panelBox)
       panelBox.remove_child(Main.panel)
       Main.layoutManager.removeChrome(panelBox)
