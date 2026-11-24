@@ -168,20 +168,22 @@ export class Launcher extends EventEmitter {
             return;
         const panel = this._current;
         this._state = 'closing';
-        panel.closeFolder({now: true}); // the folder's panel is not the launcher's child: it does not scale and fade with it
+        const chromium = this._mode === 'bubble' && this._chromiumMotion();
+        // The folder's panel is not the launcher's child: it does not fade with it by itself, so it fades out with the same motion.
+        panel.fadeFolderOut(chromium ? timed(LINEAR, chromium.closeDuration) : 'Fast');
         this._release();
         this._disconnectClosers();
         const done = () => {
             if (this._state !== 'closing')
                 return;
             this._state = 'closed';
+            panel.closeFolder({now: true});
             this._root.hide();
             panel.opacity = 255;
             panel.set_scale(1, 1);
             panel.translation_y = 0;
             panel.slideGrid(0);
         };
-        const chromium = this._mode === 'bubble' && this._chromiumMotion();
         if (chromium) {
             // AppListBubbleView::StartHideAnimation: back to 75 % of its height, its bottom 8 px lower, 100 ms, the opacity linear.
             const t = chromium;

@@ -16,6 +16,7 @@ import {FolderOverlay} from './folderPanel.js';
 import {SearchBridge} from './searchBridge.js';
 import {fullscreenColumns} from './geometry.js';
 import {BUBBLE} from './metrics.js';
+import {animate, timed, LINEAR} from './motion.js';
 
 export const METRICS = {
     bubble: {tileWidth: BUBBLE.tileWidth, tileHeight: BUBBLE.tileHeight, size: BUBBLE.tileIcon, columns: BUBBLE.columns,
@@ -186,6 +187,14 @@ export const LauncherPanel = GObject.registerClass({
             folder.overlay.dismiss();
     }
 
+    // The launcher closes: the open folder's panel fades out (`motion`: the launcher's own), then goes without a motion of its own.
+    fadeFolderOut(motion) {
+        const overlay = this._folder?.overlay;
+        if (!overlay)
+            return;
+        animate(overlay, {opacity: 0}, {spring: motion, fin: () => this.closeFolder({now: true})});
+    }
+
     _folderGone(overlay, entry, source) {
         if (this._folder?.overlay !== overlay)
             return;
@@ -208,7 +217,9 @@ export const LauncherPanel = GObject.registerClass({
     // Back to the start state: no search, no folder, scrolled to the top, focus in the field.
     reset() {
         this._searchBridge.sync();
+        this._settling = true;
         this.resetSearch();
+        this._settling = false;
         this.closeFolder({now: true});
         this._scrollTop();
     }
@@ -232,8 +243,23 @@ export const LauncherPanel = GObject.registerClass({
         if (active === this._searching)
             return;
         this._searching = active;
-        this._scroll.visible = !active;
-        this._searchView.visible = active;
+        this._swapPage(active, !this._settling);
+    }
+
+    // The grid and the search results replace each other by a cross-fade (an appearance and a disappearance are never a jump).
+    // `animated` false (the launcher's reset before it opens) puts the pages at rest at once, within one frame.
+    _swapPage(results, animated) {
+        const [show, hide] = results ? [this._searchView, this._scroll] : [this._scroll, this._searchView];
+        const spring = animated ? 'Default' : timed(LINEAR, 1);
+        if (!show.visible) {
+            show.opacity = 0;
+            show.visible = true;
+        }
+        animate(show, {opacity: 255}, {spring});
+        animate(hide, {opacity: 0}, {spring, fin: () => {
+            if (this._searching === results)
+                hide.visible = false;
+        }});
     }
 
     // --- keyboard ---------------------------------------------------------------------------------------------------
