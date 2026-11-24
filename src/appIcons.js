@@ -623,7 +623,11 @@ export const TaskbarAppIcon = GObject.registerClass(
       this.set_style(
         `padding: ${vertical ? margin : 0}px ${vertical ? 0 : margin}px;`,
       )
-      this._iconContainer.set_style('padding: ' + padding + 'px;')
+      // M3E: the padding is the icon's own (the container keeps none), so that the highlight and press layers the theme
+      // paints on it cover the whole button (component.shelf.item: Chromium's ink drop is the button's size, centred on it,
+      // shelf_app_button.cc CalculateSmallRippleArea), not the artwork alone.
+      this._iconContainer.set_style('padding: 0;')
+      this.icon.set_style('padding: ' + padding + 'px;')
     }
 
     popupMenu() {
