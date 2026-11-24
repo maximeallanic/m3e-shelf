@@ -1943,9 +1943,10 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
         ? (button - icon) / 2
         : getIconPadding(this.realShowAppsIcon._dtpPanel)
 
-    this.actor.set_style(
-      'padding:' + padding + 'px;',
-    )
+    // M3E: the padding is the launcher icon's own, so that the shape the theme paints on it (the tonal disc and its state
+    // layers) is the whole button, showapps-button-size wide, and not the glyph alone with the padding around it.
+    this.actor.set_style('padding: 0;')
+    this.realShowAppsIcon.icon.set_style('padding:' + padding + 'px;')
   }
 
   createMenu() {
