@@ -20,5 +20,10 @@
       <summary>Handwriting notebook of the pen menu</summary>
       <description>Application id (without .desktop) the pen menu's notebook item opens first. When it is not installed the other known notebook apps are tried (Xournal++), then the item offers to install this one from the software centre.</description>
     </key>
+    <key type="b" name="notification-width-ash">
+      <default>false</default>
+      <summary>Banners as wide as ChromeOS's popups</summary>
+      <description>Off (default): the banner at the bottom right is component.shelf.notification-width wide (the width this layout shipped with). On: it is component.shelf.notification-width-ash wide, the width of ChromeOS's popup notifications (Chromium ash/system/notification_center, 400). Prepared and left off until the width has been looked at on the real screen (decision D-04 of docs/81).</description>
+    </key>
   </schema>
 </schemalist>

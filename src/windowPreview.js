@@ -59,6 +59,9 @@ const WINDOW_PREVIEW_ASPECT_RATIO_X = 16
 const WINDOW_PREVIEW_FIXED_X = false
 const WINDOW_PREVIEW_ASPECT_RATIO_Y = 9
 const WINDOW_PREVIEW_FIXED_Y = true
+// The widest a thumbnail may be, in px at scale 1 (ChromeOS ShelfConfig, shelf_config.cc:133-136: height 200, width at most 300, i.e. a
+// ratio of 1.5 at the most), component.shelf.preview-width-max. A wider window is letterboxed in it.
+const WINDOW_PREVIEW_MAX_WIDTH = 300
 const WINDOW_PREVIEW_PADDING = 8
 const ENTER_PEEK_MODE_TIMEOUT = 500
 const SCRIM_CLASS = 'm3e-preview-scrim'
@@ -1430,7 +1433,10 @@ export const Preview = GObject.registerClass(
         h = (w * aspectRatio.y.size) / aspectRatio.x.size
       } else {
         h = size
-        w = (h * aspectRatio.x.size) / aspectRatio.y.size
+        w = Math.min(
+          (h * aspectRatio.x.size) / aspectRatio.y.size,
+          WINDOW_PREVIEW_MAX_WIDTH * scaleFactor,
+        )
       }
 
       return [w, h]

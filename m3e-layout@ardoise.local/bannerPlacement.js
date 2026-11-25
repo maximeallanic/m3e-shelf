@@ -25,10 +25,13 @@ import {animer, SPRING} from './motion.js';
 import {POPUP_GAP, bubbleLift} from './bannerLogic.js';
 
 export const PLACEMENT_CLASS = 'm3e-banners-shelf';
+export const WIDE_CLASS = 'm3e-banners-wide';   // ChromeOS's popup width (component.shelf.notification-width-ash), behind a setting
+const WIDE_KEY = 'notification-width-ash';
 const MENUS = ['quickSettings', 'dateMenu'];   // the shelf's corner bubbles (IsAnchoredToShelfCorner)
 
 export class BannerPlacement {
-    constructor() {
+    // `settings`: the extension's own (Gio.Settings of org.gnome.shell.extensions.m3e-layout), for the width key.
+    constructor(settings = null) {
         const tray = this._tray = Main.messageTray;
         const bin = this._bin = tray._bannerBin;
         this._saved = {x: bin.get_x_align(), y: bin.get_y_align()};
@@ -45,6 +48,11 @@ export class BannerPlacement {
         bin.set_y_align(Clutter.ActorAlign.END);
         tray.add_style_class_name(PLACEMENT_CLASS);
         tray._m3eBannerPlacement = {kind: 'shelf'};
+        this._settings = settings;
+        if (settings) {
+            this._ids.push([settings, settings.connect(`changed::${WIDE_KEY}`, () => this._syncWidth())]);
+            this._syncWidth();
+        }
         for (const key of MENUS) {
             const menu = Main.panel.statusArea[key]?.menu;
             if (!menu)
@@ -58,6 +66,15 @@ export class BannerPlacement {
         for (const signal of ['notify::translation-y', 'notify::y', 'notify::height', 'notify::visible'])
             this._ids.push([box, box.connect(signal, () => this._queueLift())]);
         this._queueLift();
+    }
+
+    // The width class follows the setting; the width itself is the theme's (15-shelf.css).
+    _syncWidth() {
+        if (this._settings.get_boolean(WIDE_KEY))
+            this._tray.add_style_class_name(WIDE_CLASS);
+        else
+            this._tray.remove_style_class_name(WIDE_CLASS);
+        this._queueLift();   // the card's width changes the bin's allocation
     }
 
     destroy() {
@@ -74,6 +91,7 @@ export class BannerPlacement {
         delete tray.bannerAlignment;
         delete tray._m3eBannerPlacement;
         tray.remove_style_class_name(PLACEMENT_CLASS);
+        tray.remove_style_class_name(WIDE_CLASS);
         this._bin.set_x_align(this._saved.x);
         this._bin.set_y_align(this._saved.y);
         // A bar menu opened meanwhile blocks nothing now: the panel sets the block again at its next change.

@@ -1176,6 +1176,9 @@ export const TaskbarAppIcon = GObject.registerClass(
         move.paths = [width, color]
         motion.animer(this, { [width]: 1, [color]: 1 }, {
           ressort: { [width]: motion.SPRING.indicator.width, [color]: motion.SPRING.indicator.color },
+          // Both tracks are progress 0 -> 1, not px: the engine's default threshold for a virtual track is half a px, which ended
+          // the motion at half way and jumped the rest (docs/17: 0.01 for a normalized progress).
+          seuil: 0.01,
           fin: () => {
             if (this._indicatorMove === move) this._stopIndicatorMove()
             repaint()

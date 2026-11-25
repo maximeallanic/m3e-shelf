@@ -103,7 +103,7 @@ export default class LayoutSwitch extends Extension {
     // one status bubble.
     _start() {
         this._hotseat ??= new Hotseat({settings: this._shelfSettings(), saved: this._settings});
-        this._banners ??= new BannerPlacement();
+        this._banners ??= new BannerPlacement(this._settings);
         this._background ??= new ShelfBackground();
         this._bubble ??= new StatusBubble({_: s => this.gettext(s)});
         this._pen ??= new PenMenu({settings: this._settings, t: {_: s => this.gettext(s)}});

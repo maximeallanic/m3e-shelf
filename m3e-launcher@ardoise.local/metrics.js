@@ -31,10 +31,12 @@ export function bubbleSize(work, shelf) {
     return {width, height: Math.max(0, height)};
 }
 
-// Folders: the Pixel Launcher's open folder (Launcher3 dimens.xml folder_blur_radius 20dp, in the theme's px at the app
+// Folders: the Pixel Launcher's open folder look (Launcher3 dimens.xml folder_blur_radius 20dp, in the theme's px at the app
 // icon's size: 20 dp x tileIcon / 60.67 dp). Checked against component.launcher.folder-blur-radius (lint L12).
+// `duration`: ChromeOS's folder transition (ash app_list_folder_view.cc:92, 250 ms, FAST_OUT_SLOW_IN), component.launcher.folder-duration.
 export const FOLDER = {
     blurRadius: 20,
+    duration: 250,
     iconDp: 182 / 3, // the phone's app icon, 182 px at density 3 (m3e-motion folder-geometry.js)
 };
 

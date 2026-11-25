@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
 //
-// The motion between a closed folder of the launcher and its open panel, the Pixel Launcher's (Launcher3
-// FolderAnimationManager, config.xml config_materialFolderExpandDuration 200 ms, standard_interpolator cubic-bezier
-// (0.2, 0, 0, 1)), the same choreography as m3e-motion's folders of the Pixel layout (mouvement/folders.js), whose
+// The motion between a closed folder of the launcher and its open panel: the Pixel Launcher's choreography (Launcher3
+// FolderAnimationManager) over ChromeOS's time and curve (ash app_list_folder_view.cc: 250 ms, FAST_OUT_SLOW_IN, FOLDER.duration
+// of metrics.js = component.launcher.folder-duration), the same choreography as m3e-motion's folders of the Pixel layout (mouvement/folders.js), whose
 // geometry (folder-geometry.js: preview places, the channels' delays and curves) and rounded reveal (m3e/coins.js) it
 // loads from that extension (motion.js):
 //   card      translated from the closed folder to its place, clipped from the folder's circle to the whole card
@@ -12,13 +12,13 @@
 //   name      the folder's name fading in after 32 ms (out in the first 32 ms of the closing);
 //   rest      the scrim fading in (the Pixel's 20 % black) and the launcher behind blurred up to folder_blur_radius
 //             (dimens.xml 20 dp) while the folder opens; the reverse closing.
-// One virtual property, the time fraction tau, runs linearly over DURATION; geometry.channels() gives each channel's
+// One virtual property, the time fraction tau, runs linearly over FOLDER.duration; geometry.channels() gives each channel's
 // progress. A motion taken over midway (close while opening, open while closing) starts from the displayed values.
 // Without the engine or m3e-motion the folder appears and goes at once with its scrim and blur at rest.
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import {folderBlur} from './metrics.js';
+import {FOLDER, folderBlur} from './metrics.js';
 import {folderModules, run, virtualProperty} from './motion.js';
 
 const CHANNELS = ['folder', 'preview', 'name', 'footer'];
@@ -199,7 +199,8 @@ export class FolderMotion {
             lire: () => tau,
             ecrire: t => {
                 tau = t;
-                const c = modules.geometry.channels(t, {opening, largeFolder: k.largeFolder});
+                const c = modules.geometry.channels(t, {opening, largeFolder: k.largeFolder, duration: FOLDER.duration,
+                    easing: modules.geometry.FAST_OUT_SLOW_IN});
                 for (const name of CHANNELS) {
                     const q = opening ? c[name] : 1 - c[name];
                     this._values[name] = lerp(start[name], target, q);
@@ -209,7 +210,7 @@ export class FolderMotion {
         });
         this._apply(k, this._values);
         this._anim = run(p.card, {[prop]: 1}, {
-            ressort: {courbe: 'Lineaire', duree: modules.geometry.DURATION},
+            ressort: {courbe: 'Lineaire', duree: FOLDER.duration},
             seuil: 0.0001,
             fin: done,
         });
