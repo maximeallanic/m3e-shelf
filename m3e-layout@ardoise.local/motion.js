@@ -15,6 +15,9 @@ export const SPRING = {
     notification: {scale_x: 'DefaultSpatial', scale_y: 'DefaultSpatial', opacity: 'DefaultEffects'},   // an indicator appearing (400 ms in Chromium)
     notificationOut: {opacity: 'FastEffects'},   // an indicator leaving (100 ms)
     lift: 'FastSpatial',
+    // The running indicator of an app button when the focus moves to or from it: its length on the spatial spring (a position-like
+    // change of size), its colour on the effects one (docs/17, Durées Compose ou ressorts).
+    indicator: {width: 'FastSpatial', color: 'FastEffects'},
     // The pen menu (penMenu.js, penRing.js): items fly out of the press point on the spatial spring and fade in on the effects one;
     // they leave on the fast pair; the drawing overlays fade.
     ringIn: {translation_x: 'DefaultSpatial', translation_y: 'DefaultSpatial', scale_x: 'DefaultSpatial', scale_y: 'DefaultSpatial', opacity: 'DefaultEffects'},

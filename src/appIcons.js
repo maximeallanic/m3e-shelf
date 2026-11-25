@@ -45,6 +45,7 @@ import { EventEmitter } from 'resource:///org/gnome/shell/misc/signals.js'
 
 import { Hold } from './intellihide.js'
 import * as Utils from './utils.js'
+import { getMotion } from './m3eMotion.js'
 import * as PanelSettings from './panelSettings.js';
 import * as Taskbar from './taskbar.js'
 import {
@@ -341,6 +342,7 @@ export const TaskbarAppIcon = GObject.registerClass(
     }
 
     _onDestroy() {
+      this._stopIndicatorMove()
       super._onDestroy()
 
       if (this._updateIconIdleId) {
@@ -621,7 +623,11 @@ export const TaskbarAppIcon = GObject.registerClass(
       this.set_style(
         `padding: ${vertical ? margin : 0}px ${vertical ? 0 : margin}px;`,
       )
-      this._iconContainer.set_style('padding: ' + padding + 'px;')
+      // M3E: the padding is the icon's own (the container keeps none), so that the highlight and press layers the theme
+      // paints on it cover the whole button (component.shelf.item: Chromium's ink drop is the button's size, centred on it,
+      // shelf_app_button.cc CalculateSmallRippleArea), not the artwork alone.
+      this._iconContainer.set_style('padding: 0;')
+      this.icon.set_style('padding: ' + padding + 'px;')
     }
 
     popupMenu() {
@@ -732,11 +738,12 @@ export const TaskbarAppIcon = GObject.registerClass(
           T6,
           0,
           () => {
+            // M3E: the indicator's look (width, colour) depends on the class: it moves from the look it shows now to the
+            // look the class gives (m3e-layout's springs), instead of jumping.
+            const from = this._shownIndicatorLook()
             if (isFocused) this.add_style_class_name('focused')
             else this.remove_style_class_name('focused')
-            // M3E: the indicator's look (width, colour) depends on the class, redraw it.
-            this._focusedDots?.queue_repaint()
-            this._unfocusedDots?.queue_repaint()
+            this._moveIndicator(from)
           },
         ])
 
@@ -1117,6 +1124,75 @@ export const TaskbarAppIcon = GObject.registerClass(
       return color
     }
 
+    // M3E: the indicator as the theme gives it for the icon's state now: the length of its pill and its colour.
+    _indicatorThemeLook() {
+      const color = this._getRunningIndicatorColor(false)
+      return {
+        width: this._dot.get_theme_node().get_width(),
+        color: [color.red, color.green, color.blue, color.alpha],
+      }
+    }
+
+    // M3E: the look the indicator shows right now: the theme's, or, while the focus moves, between the look it left and the
+    // one it goes to (`_indicatorMove`: from, to, and the two amounts the engine drives, 0 -> 1).
+    _shownIndicatorLook() {
+      const move = this._indicatorMove
+      const to = this._indicatorThemeLook()
+      if (!move) return to
+      const w = move.width
+      const c = Math.min(1, Math.max(0, move.color))
+      return {
+        width: move.from.width + (move.to.width - move.from.width) * w,
+        color: move.from.color.map((v, i) => v + (move.to.color[i] - v) * c),
+      }
+    }
+
+    // M3E: the focus moved to or from this icon: the indicator goes from `from` to the theme's look with the springs of the
+    // layout extension (the length on the spatial one, the colour on the effects one: docs/17 "Durées Compose ou ressorts"),
+    // at once without them (extension absent, animations off, icon not shown yet).
+    _moveIndicator(from) {
+      const to = this._indicatorThemeLook()
+      const motion = getMotion()
+      this._stopIndicatorMove()
+      if (
+        motion &&
+        this.mapped &&
+        motion.animationsOn() &&
+        (from.width != to.width || from.color.some((v, i) => v != to.color[i]))
+      ) {
+        const move = (this._indicatorMove = { from, to, width: 0, color: 0, motion })
+        const repaint = () => {
+          this._focusedDots?.queue_repaint()
+          this._unfocusedDots?.queue_repaint()
+        }
+        const width = motion.proprieteVirtuelle(this, 'indicator-width', {
+          lire: () => move.width,
+          ecrire: v => { move.width = v; repaint() },
+        })
+        const color = motion.proprieteVirtuelle(this, 'indicator-color', {
+          lire: () => move.color,
+          ecrire: v => { move.color = v; repaint() },
+        })
+        move.paths = [width, color]
+        motion.animer(this, { [width]: 1, [color]: 1 }, {
+          ressort: { [width]: motion.SPRING.indicator.width, [color]: motion.SPRING.indicator.color },
+          fin: () => {
+            if (this._indicatorMove === move) this._stopIndicatorMove()
+            repaint()
+          },
+        })
+      }
+      this._focusedDots?.queue_repaint()
+      this._unfocusedDots?.queue_repaint()
+    }
+
+    _stopIndicatorMove() {
+      const move = this._indicatorMove
+      if (!move) return
+      this._indicatorMove = null
+      for (const name of ['indicator-width', 'indicator-color']) move.motion.retirerPropriete(this, name)
+    }
+
     _drawRunningIndicator(area, type, isFocused) {
       let n = this._getRunningIndicatorCount()
 
@@ -1127,7 +1203,9 @@ export const TaskbarAppIcon = GObject.registerClass(
       let position = PanelSettings.getPanelPosition(SETTINGS, this.dtpPanel.monitor.index)
       let isHorizontalDots =
         position == DOT_POSITION.TOP || position == DOT_POSITION.BOTTOM
-      let bodyColor = this._getRunningIndicatorColor(isFocused)
+      // M3E: the colour the indicator shows now (the theme's, or between two looks while the focus moves).
+      const [red, green, blue, alpha] = this._shownIndicatorLook().color
+      let bodyColor = new Utils.ColorUtils.Color({ red, green, blue, alpha })
       let [areaWidth, areaHeight] = area.get_surface_size()
       let cr = area.get_context()
       let size = this._getRunningIndicatorSize()
@@ -1236,7 +1314,7 @@ export const TaskbarAppIcon = GObject.registerClass(
             radius = size / 2
             // M3E: the CSS `width` of .app-well-app-running-dot caps the pill of a single window and centres it
             // (ChromeOS shelf: a short pill under the foreground application), the whole width when unset.
-            const pillWidth = this._dot.get_theme_node().get_width()
+            const pillWidth = this._shownIndicatorLook().width
             const full = n <= 1 && pillWidth > 0 ? Math.min(areaSize, pillWidth) : areaSize
             const shift = (areaSize - full) / 2
             length = full - size * (n - 1) - spacing * (n - 1)
@@ -1869,9 +1947,10 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
         ? (button - icon) / 2
         : getIconPadding(this.realShowAppsIcon._dtpPanel)
 
-    this.actor.set_style(
-      'padding:' + padding + 'px;',
-    )
+    // M3E: the padding is the launcher icon's own, so that the shape the theme paints on it (the tonal disc and its state
+    // layers) is the whole button, showapps-button-size wide, and not the glyph alone with the padding around it.
+    this.actor.set_style('padding: 0;')
+    this.realShowAppsIcon.icon.set_style('padding:' + padding + 'px;')
   }
 
   createMenu() {

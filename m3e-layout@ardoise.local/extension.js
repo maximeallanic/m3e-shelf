@@ -21,7 +21,7 @@ import {NotificationStatus} from './notificationStatus.js';
 import {PenMenu} from './penMenu.js';
 import {ShelfBackground} from './shelfBackground.js';
 import {StatusBubble} from './statusBubble.js';
-import {animationsOn} from './motion.js';
+import {SPRING, animationsOn, animer, proprieteVirtuelle, retirerPropriete} from './motion.js';
 import {hold, release} from './screenHold.js';
 import {frames, isActive, isOff, until} from './settle.js';
 
@@ -34,6 +34,12 @@ const SETTLE_FRAMES = 3;
 export const CHROMEOS_CLASS = 'm3e-layout-chromeos';
 
 export default class LayoutSwitch extends Extension {
+    // The engine the taskbar fork draws its running indicator's movement with (src/m3eMotion.js reads it): the layout's own
+    // springs, so that nothing the shelf draws has a curve of its own.
+    get motion() {
+        return {animer, proprieteVirtuelle, retirerPropriete, animationsOn, SPRING};
+    }
+
     enable() {
         this._settings = this.getSettings();
         this._changed = this._settings.connect('changed::layout', () => this._switch().catch(e => logError(e, 'm3e-layout')));
