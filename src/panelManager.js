@@ -64,9 +64,12 @@ export const PanelManager = class {
   constructor() {
     this.overview = new Overview.Overview(this)
     this._injectionManager = new InjectionManager()
+    // Counts the builds and teardowns of the panels: an async handler that waited across one knows its panels are gone.
+    this._generation = 0
   }
 
   enable(reset) {
+    this._generation++
     let keepGsTopPanel = SETTINGS.get_boolean('stockgs-keep-top-panel')
 
     this.allPanels = []
@@ -281,9 +284,13 @@ export const PanelManager = class {
         'monitors-changed',
         async () => {
           if (Main.layoutManager.primaryMonitor) {
+            const generation = this._generation
             await PanelSettings.setMonitorsInfo(SETTINGS).catch((e) =>
               console.log(e),
             )
+            // The extension may have been disabled (the lock screen's session mode) or rebuilt while the monitors were
+            // read over D-Bus: resetting then would tear the panels down a second time.
+            if (generation !== this._generation) return
             this._reset()
           }
         },
@@ -317,6 +324,7 @@ export const PanelManager = class {
   }
 
   disable(reset) {
+    this._generation++
     this._lockHide?.destroy(reset)
     this._lockHide = null
     this.primaryPanel && this.overview.disable()
