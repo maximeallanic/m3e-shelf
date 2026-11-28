@@ -9,6 +9,8 @@
 //     (the entry then comes from the end edge, m3e-motion mouvement/osd.js) and for m3e-extensions (osdDock.js leaves the
 //     window to this module: the corner does not meet the dock), aligned to the end edge and to the bottom (Clutter mirrors
 //     START/END with the text direction, so RTL puts it at the bottom left);
+//   - the box is as wide as a banner and its level fills what the icon leaves (its column and the level take the room: x_expand,
+//     which CSS cannot set), as a slider of the bubble fills the bubble;
 //   - the box clears the shelf (or the hotseat floating above the work area's bottom) with the same rule as a banner
 //     (bannerLogic.js osdRise) and sets `_m3eLift`, which m3e-motion reads;
 //   - `obstacle()` is the OSD's top edge for the banners (bannerPlacement.js): a banner stands above it, POPUP_GAP over.
@@ -72,9 +74,11 @@ export class OsdPlacement {
         for (const win of now) {
             if (this._marked.has(win))
                 continue;
-            this._marked.set(win, {x: win.x_align, y: win.y_align});
+            this._marked.set(win, {x: win.x_align, y: win.y_align, column: win._vbox.x_expand, level: win._level.x_expand});
             win.set_x_align(Clutter.ActorAlign.END);
             win.set_y_align(Clutter.ActorAlign.END);
+            win._vbox.x_expand = true;
+            win._level.x_expand = true;
             win._hbox.add_style_class_name(OSD_CLASS);
             win._m3eOsdPlacement = {kind: 'shelf'};
             win.connectObject('notify::visible', () => this._shown(win), 'destroy', () => this._marked.delete(win), this._owner);
@@ -89,6 +93,8 @@ export class OsdPlacement {
         this._anims.get(win)?.stop();
         win.set_x_align(saved.x);
         win.set_y_align(saved.y);
+        win._vbox.x_expand = saved.column;
+        win._level.x_expand = saved.level;
         win._hbox?.remove_style_class_name(OSD_CLASS);
         delete win._m3eOsdPlacement;
         win._m3eLift = 0;
