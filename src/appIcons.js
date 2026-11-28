@@ -46,6 +46,7 @@ import { EventEmitter } from 'resource:///org/gnome/shell/misc/signals.js'
 import { Hold } from './intellihide.js'
 import * as Utils from './utils.js'
 import { getMotion } from './m3eMotion.js'
+import { FileHover } from './fileHover.js'
 import * as PanelSettings from './panelSettings.js';
 import * as Taskbar from './taskbar.js'
 import {
@@ -343,6 +344,7 @@ export const TaskbarAppIcon = GObject.registerClass(
 
     _onDestroy() {
       this._stopIndicatorMove()
+      this._fileHover?.leave()
       super._onDestroy()
 
       if (this._updateIconIdleId) {
@@ -1449,7 +1451,7 @@ export const TaskbarAppIcon = GObject.registerClass(
         )
 
         if (state.total) {
-          count = state.total > 9 ? '9+' : state.total
+          count = state.total
           this.dtpPanel.intellihide.revealAndHold(Hold.NOTIFY)
         } else this.dtpPanel.intellihide.release(Hold.NOTIFY)
       }
@@ -1459,18 +1461,38 @@ export const TaskbarAppIcon = GObject.registerClass(
       this._maybeUpdateNumberOverlay()
     }
 
+    // M3E: the badge text for a notification count, in the user's digits (Arabic-Indic, Devanagari... as the locale says, like the
+    // counter of the status pill), capped at "9+" so that the disc stays small.
+    _badgeCountText(total) {
+      this._badgeFormat ??= (() => {
+        const base = String(GLib.get_language_names()[0] ?? '')
+          .split(/[.@]/)[0]
+          .replace('_', '-')
+        const tag = base === '' || base === 'C' || base === 'POSIX' ? undefined : base
+        try {
+          return new Intl.NumberFormat(tag)
+        } catch (e) {
+          return new Intl.NumberFormat()
+        }
+      })()
+      return total > 9
+        ? `${this._badgeFormat.format(9)}+`
+        : this._badgeFormat.format(total)
+    }
+
     _maybeUpdateNumberOverlay() {
-      let visible = this._numberOverlayBin.visible
-      let shouldBeVisible =
+      let shown = !!this._numberOverlayShown
+      let shouldBeVisible = !!(
         (this._hotkeysOverlayActiveMode &&
           this._numberHotkeysOverlayLabel > -1) ||
         this._notificationsCount
+      )
 
       let showNotifications =
         this._notificationsCount &&
         this._hotkeysOverlayActiveMode !== 'TEMPORARILY'
       let label = showNotifications
-        ? this._notificationsCount
+        ? this._badgeCountText(this._notificationsCount)
         : this._numberHotkeysOverlayLabel
 
       this._numberOverlayLabel[
@@ -1489,13 +1511,52 @@ export const TaskbarAppIcon = GObject.registerClass(
         this._numberOverlayLabel.set_y_expand(false)
       }
 
-      if (shouldBeVisible && label !== this._numberOverlayLabel.get_text()) {
+      if (shouldBeVisible && label.toString() !== this._numberOverlayLabel.get_text()) {
         this._numberOverlayLabel.set_text(label.toString())
         this._updateNumberOverlay()
       }
 
-      if (visible && !shouldBeVisible) this._numberOverlayBin.hide()
-      else if (!visible && shouldBeVisible) this._numberOverlayBin.show()
+      this._numberOverlayShown = shouldBeVisible
+      if (shown && !shouldBeVisible) this._hideNumberOverlay()
+      else if (!shown && shouldBeVisible)
+        this._showNumberOverlay(!!showNotifications)
+    }
+
+    // M3E: the notification badge enters like the indicators of the status pill (scale on DefaultSpatial about the disc's own
+    // centre, opacity on DefaultEffects) and leaves on FastEffects; a new target during the motion goes on from the value shown.
+    // The hotkey numbers (Super held) and a session without the motion engine or with animations off change at once, as before.
+    // Reduced motion: the engine keeps the opacity track and sets the scale at once (a fade alone).
+    _showNumberOverlay(animated) {
+      const label = this._numberOverlayLabel
+      const bin = this._numberOverlayBin
+      const motion = getMotion()
+      if (!(animated && motion && this.mapped && motion.animationsOn())) {
+        label.remove_all_transitions()
+        label.set({ opacity: 255, scale_x: 1, scale_y: 1 })
+        bin.show()
+        return
+      }
+      label.set_pivot_point(0.5, 0.5)
+      // Entering from nothing starts from nothing; coming back during the fade-out takes over from the value shown.
+      if (!bin.visible) {
+        label.set({ opacity: 0, scale_x: 0, scale_y: 0 })
+        bin.show()
+      }
+      motion.animer(label, { opacity: 255, scale_x: 1, scale_y: 1 }, { ressort: motion.SPRING.notification })
+    }
+
+    _hideNumberOverlay() {
+      const label = this._numberOverlayLabel
+      const bin = this._numberOverlayBin
+      const motion = getMotion()
+      const done = () => {
+        if (this._numberOverlayShown) return
+        bin.hide()
+        label.set({ opacity: 255, scale_x: 1, scale_y: 1 })
+      }
+      if (motion && this.mapped && motion.animationsOn() && bin.visible)
+        motion.animer(label, { opacity: 0 }, { ressort: motion.SPRING.notificationOut, fin: done })
+      else done()
     }
 
     _numberOverlay() {
@@ -1542,19 +1603,66 @@ export const TaskbarAppIcon = GObject.registerClass(
       this._maybeUpdateNumberOverlay()
     }
 
+    // M3E: a file held above the icon marks it as the target (the theme's dragged state layer, .m3e-drag-over, which St eases in
+    // and out with the other layers) and only a hold of FILE_HOVER_MS brings the application forward (see fileHover.js); a file
+    // that merely crosses the shelf changes no window. The layer goes when the file leaves the icon, is dropped (drag-end) or the
+    // icon is destroyed. Reduced motion: St plays no transition, the layer changes at once.
+    _ensureFileHover() {
+      if (this._fileHover) return this._fileHover
+      this._fileHover = new FileHover({
+        timers: {
+          set: (ms, fn) =>
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+              fn()
+              return GLib.SOURCE_REMOVE
+            }),
+          clear: (id) => GLib.source_remove(id),
+        },
+        onEnter: () => this._fileOverEnter(),
+        onHold: () => this._bringForwardForFile(),
+        onLeave: () => this._fileOverLeave(),
+      })
+      return this._fileHover
+    }
+
+    _fileOverEnter() {
+      this.add_style_class_name('m3e-drag-over')
+      // The motion events over another actor, and the end of the drag, take the layer away.
+      this._fileDragMonitor = {
+        dragMotion: (event) => {
+          if (!event.targetActor || !this.contains(event.targetActor))
+            this._fileHover.leave()
+          return DND.DragMotionResult.CONTINUE
+        },
+      }
+      DND.addDragMonitor(this._fileDragMonitor)
+      Main.xdndHandler.connectObject('drag-end', () => this._fileHover.leave(), this)
+    }
+
+    _fileOverLeave() {
+      this.remove_style_class_name('m3e-drag-over')
+      if (this._fileDragMonitor) {
+        DND.removeDragMonitor(this._fileDragMonitor)
+        this._fileDragMonitor = null
+      }
+      Main.xdndHandler.disconnectObject(this)
+    }
+
+    _bringForwardForFile() {
+      if (!this._nWindows && !this.window) return
+
+      if (this._nWindows == 1 || this.window) {
+        this.window
+          ? Main.activateWindow(this.window)
+          : activateFirstWindow(this.app, this.monitor)
+      } else
+        this.dtpPanel.panelManager.showFocusedAppInOverview(this.app, true)
+    }
+
     handleDragOver(source) {
       if (source == Main.xdndHandler) {
         this._previewMenu.close(true)
-
-        if (!this._nWindows && !this.window)
-          return DND.DragMotionResult.MOVE_DROP
-
-        if (this._nWindows == 1 || this.window) {
-          this.window
-            ? Main.activateWindow(this.window)
-            : activateFirstWindow(this.app, this.monitor)
-        } else
-          this.dtpPanel.panelManager.showFocusedAppInOverview(this.app, true)
+        this._ensureFileHover().motion()
 
         return DND.DragMotionResult.MOVE_DROP
       }

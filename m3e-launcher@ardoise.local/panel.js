@@ -6,6 +6,7 @@
 import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Graphene from 'gi://Graphene';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -16,7 +17,7 @@ import {FolderOverlay} from './folderPanel.js';
 import {SearchBridge} from './searchBridge.js';
 import {fullscreenColumns} from './geometry.js';
 import {BUBBLE} from './metrics.js';
-import {animate, timed, LINEAR} from './motion.js';
+import {animate, themeTokens, timed, LINEAR} from './motion.js';
 
 export const METRICS = {
     bubble: {tileWidth: BUBBLE.tileWidth, tileHeight: BUBBLE.tileHeight, size: BUBBLE.tileIcon, columns: BUBBLE.columns,
@@ -53,8 +54,13 @@ export const LauncherPanel = GObject.registerClass({
         this._entry.connect('activate-new-instance', () => this._searchView.activateDefault());
         this._text.connect('key-focus-in', () => this._searchView.highlightDefault(true));
         this._text.connect('key-focus-out', () => this._searchView.highlightDefault(false));
-        this._clearIcon = new St.Icon({style_class: 'search-entry-icon', icon_name: 'edit-clear-symbolic'});
+        // The clear icon is a permanent child of the entry (it reserves its place, the field never changes width) and its
+        // presence is animated: St.Entry would otherwise put it there or take it away within one frame.
+        this._clearIcon = new St.Icon({style_class: 'search-entry-icon', icon_name: 'edit-clear-symbolic',
+            pivot_point: new Graphene.Point({x: 0.5, y: 0.5})});
         this._entry.set_primary_icon(new St.Icon({style_class: 'search-entry-icon', icon_name: 'edit-find-symbolic'}));
+        this._entry.set_secondary_icon(this._clearIcon);
+        this._showClear(false, false);
         this._entry.connect('secondary-icon-clicked', () => this.resetSearch());
         this.add_child(this._entry);
 
@@ -239,11 +245,40 @@ export const LauncherPanel = GObject.registerClass({
             this.closeFolder({now: true});
             this._clearSelection();
         }
-        this._entry.set_secondary_icon(active ? this._clearIcon : null);
+        this._showClear(active, !this._settling);
         if (active === this._searching)
             return;
         this._searching = active;
         this._swapPage(active, !this._settling);
+    }
+
+    // The clear icon appears on the first character of any script (the only test is whether the field holds something):
+    // opacity on the Default effects spring and scale 0.8 -> 1 on the Fast spatial spring in, opacity on the Fast effects
+    // spring out. A hidden icon takes no click. Reduced motion: the engine fades it alone. `animated` false: at once.
+    _showClear(shown, animated) {
+        const icon = this._clearIcon;
+        if (this._clearShown === shown)
+            return;
+        this._clearShown = shown;
+        icon.reactive = shown;
+        // The entering scale is a token of the theme (null without the engine: no scaling, a fade alone).
+        const from = themeTokens()?.component?.launcher?.searchClearScale ?? 1;
+        if (!animated) {
+            const rest = shown ? 1 : from;
+            icon.set({opacity: shown ? 255 : 0, scale_x: rest, scale_y: rest});
+            return;
+        }
+        if (shown) {
+            if (icon.opacity === 0)
+                icon.set({scale_x: from, scale_y: from});
+            animate(icon, {opacity: 255, scale_x: 1, scale_y: 1},
+                {spring: {opacity: 'DefaultEffects', scale_x: 'FastSpatial', scale_y: 'FastSpatial'}});
+            return;
+        }
+        animate(icon, {opacity: 0}, {spring: 'FastEffects', fin: () => {
+            if (!this._clearShown)
+                icon.set({scale_x: from, scale_y: from});
+        }});
     }
 
     // The grid and the search results replace each other by a cross-fade (an appearance and a disappearance are never a jump).
