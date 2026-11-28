@@ -35,7 +35,7 @@ function columnsFor(count) {
 }
 
 export const FolderOverlay = GObject.registerClass({
-    Signals: {'closed': {}, 'rename': {'param-types': [GObject.TYPE_STRING]}, 'edited': {}},
+    Signals: {'closed': {}, 'rename': {param_types: [GObject.TYPE_STRING]}, 'edited': {}},
 }, class FolderOverlay extends St.Widget {
     // `host`: the launcher's panel the folder opens over; `entry`: the folder (appModel); `tiles`: one tile per app;
     // `source`: the closed folder's tile; `metrics`: the panel's tile metrics.
