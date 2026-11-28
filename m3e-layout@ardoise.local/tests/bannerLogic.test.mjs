@@ -2,7 +2,7 @@
 // Pure rules of the banners' placement and of the shelf's background state: node --test m3e-layout@ardoise.local/tests
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {POPUP_GAP, bubbleLift, slideFrom} from '../bannerLogic.js';
+import {POPUP_GAP, bubbleLift, osdObstacle, osdRise, slideFrom} from '../bannerLogic.js';
 import {coversShelf, touchedEdges} from '../maximizedLogic.js';
 
 test('Chromium keeps 8 between popups and a bubble (kMarginBetweenPopups on ChromeOS)', () => {
@@ -62,4 +62,23 @@ test('a shelf reaching a monitor edge is square on that side; one clear of both 
     assert.deepEqual(touchedEdges({x: 100, width: 1000}, monitor), {left: false, right: false});
     // a second monitor on the right: the edges are the monitor's own
     assert.deepEqual(touchedEdges({x: 1410, width: 1920}, {x: 1410, width: 1920}), {left: true, right: true});
+});
+
+test('an OSD box is an obstacle POPUP_GAP above its top edge; none shown, none', () => {
+    assert.deepEqual(osdObstacle(940), {top: 940, gap: POPUP_GAP});
+    assert.equal(osdObstacle(null), null);
+    assert.equal(osdObstacle(NaN), null);
+});
+
+test('ChromeOS order from the bottom: shelf, OSD, banner', () => {
+    // Shelf top at 1032, the OSD's box between 972 and 1026 (clear of the shelf by 6), a banner resting at 1026.
+    const shelf = {top: 1032, gap: 6};
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [shelf, null]}), 0);
+    assert.equal(bubbleLift({binBottom: 1026, obstacles: [shelf, osdObstacle(972)]}), 972 - 8 - 1026);
+});
+
+test('the OSD rises over the shelf by the same rule as a banner; nothing under it, nothing to clear', () => {
+    assert.equal(osdRise({restBottom: 1074, shelfTop: 1024, gap: 6}), 56);
+    assert.equal(osdRise({restBottom: 1026, shelfTop: 1032, gap: 6}), 0);
+    assert.equal(osdRise({restBottom: 1074, shelfTop: null, gap: 6}), 0);
 });

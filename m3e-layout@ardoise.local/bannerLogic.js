@@ -31,3 +31,20 @@ export function bubbleLift({binBottom, binTop = null, minTop = 0, obstacles}) {
 export function slideFrom({width, rtl}) {
     return rtl ? -width : width;
 }
+
+// What an OSD box (volume, brightness) makes of itself for a banner: ChromeOS stacks, from the shelf up, the slider bubble
+// and then the popups, a margin between them (ash_message_popup_collection.cc, CalculateBaselineOffset: slider height +
+// kMarginBetweenPopups). `top` is the box's top edge on the stage, null while no OSD is shown.
+export function osdObstacle(top) {
+    return Number.isFinite(top) ? {top, gap: POPUP_GAP} : null;
+}
+
+// How far up the OSD's own box must move to clear the shelf (or the hotseat above it): same rule as a banner, whose rest
+// position it shares (the theme's distances to the shelf are the same, component.shelf.notification-bottom). `restBottom`
+// is where the box rests (stage y), `shelfTop` the top edge of the shelf's box, null when there is none on that monitor,
+// `gap` the distance to keep above it. Returns the translation up, as a positive number of pixels.
+export function osdRise({restBottom, shelfTop, gap}) {
+    if (!Number.isFinite(shelfTop))
+        return 0;
+    return Math.max(0, restBottom - (shelfTop - gap));
+}
