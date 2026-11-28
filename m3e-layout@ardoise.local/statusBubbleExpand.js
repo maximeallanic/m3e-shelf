@@ -24,7 +24,8 @@ import St from 'gi://St';
 
 import {animer, proprieteVirtuelle, retirerPropriete, animationsOn} from './motion.js';
 import {TOKENS} from './m3e/tokens.js';
-import {childOpacity, clamp01, collapsedBottom, dragAmount, heightAt, settle} from './statusBubbleLogic.js';
+import {clamp01, collapsedBottom, dragAmount, heightAt, settle} from './statusBubbleLogic.js';
+import {CollapsedTiles} from './statusBubbleTiles.js';
 
 export const CHEVRON_CLASS = 'm3e-bubble-chevron';
 // What the Shell's quick settings tiles are: a QuickToggle ('quick-toggle') or a QuickMenuToggle, a button around one ('quick-toggle-has-menu'); the
@@ -37,6 +38,8 @@ const HOLD = {courbe: {segments: [[0, 0, 1 / 3, 1 / 3, 2 / 3, 2 / 3, 1, 1]]}, du
 const LAYOUT_TRIES = 30;   // frames the grid is waited for to be laid out
 const DRAG_SLOP = 8;   // px of vertical travel before a touch is a drag (and not a tap on a tile)
 const PROPERTY = 'm3e-bubble-expanded';
+const EFFECTS_PROPERTY = 'm3e-bubble-effects';
+const EFFECTS_SEUIL = 0.005;   // the effects run 0..1: the engine's default visibility threshold (0.5) would end the spring half way
 
 // What the user left, for the next opening (ChromeOS: the model's expanded_on_open): the first opening is collapsed.
 let expandedOnOpen = false;
@@ -48,6 +51,8 @@ export class QuickSettingsExpand {
         this._grid = menu._grid;
         this._onChange = onChange;
         this._amount = expandedOnOpen ? 1 : 0;
+        this._effects = this._amount;   // what fades with the labels (statusBubbleTiles.js): its own spring, the finger's in a drag
+        this._tiles = new CollapsedTiles(this._grid, isTile, () => this._tilesChanged());
         this._ids = [];
         this._tileMenus = new WeakSet();
         this._measured = null;
@@ -65,6 +70,8 @@ export class QuickSettingsExpand {
         // The chevron carries the virtual property the engine animates: its timeline runs while the chevron is mapped, with the bubble.
         this._holder = this._chevron;
         this._path = proprieteVirtuelle(this._holder, PROPERTY, {lire: () => this._amount, ecrire: v => this.setAmount(v)});
+        this._effectsPath = proprieteVirtuelle(this._holder, EFFECTS_PROPERTY, {lire: () => this._effects,
+            ecrire: v => this.setEffects(v)});
         const box = menu.box;
         box.add_child(this._chevron);
 
@@ -75,7 +82,7 @@ export class QuickSettingsExpand {
                 this._closed();
         })]);
         this._ids.push([box, box.connect('captured-event', (_a, event) => this._touch(event))]);
-        this._ids.push([this._grid, this._grid.connect('notify::allocation', () => this._fade())]);
+        this._ids.push([this._grid, this._grid.connect('notify::allocation', () => this._pose())]);
     }
 
     get amount() {
@@ -109,7 +116,7 @@ export class QuickSettingsExpand {
         const items = this._items();
         if (items.length === 0)
             return this._measured ?? 0;
-        this._measured = collapsedBottom(items);
+        this._measured = collapsedBottom(this._tiles.measure());
         for (const {actor} of items.filter(i => i.tile)) {
             if (actor.menu && !this._tileMenus.has(actor)) {
                 this._tileMenus.add(actor);
@@ -120,20 +127,35 @@ export class QuickSettingsExpand {
     }
 
     // The grid is measured once it is laid out (mapped, with its tiles in their rows), and given its form before the frame is painted.
-    _opened() {
+    // `again`: the tiles of the grid changed while it is open (one appeared, one went): measured again, the amount kept.
+    _opened(again = false) {
         this._release();   // the grid whole, to measure its natural heights
         this._grid.queue_relayout();
         this._tries = 0;
+        if (this._laterId)
+            global.compositor.get_laters().remove(this._laterId);
         this._laterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             if (!this._grid.mapped && ++this._tries < LAYOUT_TRIES)
                 return GLib.SOURCE_CONTINUE;
             this._laterId = 0;
+            if (again)   // nothing asked the layout again since the change: it runs now, by hand, on the grid's own box
+                this._grid.allocate(this._grid.get_allocation_box());
             this._collapsed = this.measure();
             this._expanded = this.expandedHeight();
-            this._amount = expandedOnOpen ? 1 : 0;
+            if (!again) {
+                this._amount = expandedOnOpen ? 1 : 0;
+                this._effects = this._amount;
+            }
             this._apply();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    // A tile appeared or went while the bubble is open: its pose and the heights are measured again (a BEFORE_REDRAW later, after
+    // every change of the frame), the amount stays where it is.
+    _tilesChanged() {
+        if (this._menu.isOpen && this._measured !== null && !this._laterId && !this._tiles.sameTiles())
+            this._opened(true);
     }
 
     _closed() {
@@ -152,23 +174,35 @@ export class QuickSettingsExpand {
             return;
         this._target = target;
         if (!animationsOn()) {
+            this._effects = target;
             this.setAmount(target);
             this._target = null;
             return;
         }
         animer(this._holder, {[this._path]: target}, {ressort: MOTION, fin: () => { this._target = null; }});
+        // The labels come in on the default effects spring and go out on the fast one, as the tiles that enter or leave a scene do.
+        animer(this._holder, {[this._effectsPath]: target}, {ressort: target ? 'DefaultEffects' : 'FastEffects', seuil: EFFECTS_SEUIL});
     }
 
     // Ends the slide where it is: the property is taken over by a motion that is already there (a track belongs to one animation).
     _stop() {
         animer(this._holder, {[this._path]: this._amount}, {ressort: HOLD});
+        animer(this._holder, {[this._effectsPath]: this._effects}, {ressort: HOLD, seuil: EFFECTS_SEUIL});
         this._target = null;
     }
 
     // Sets the expanded amount: the grid's visible height and the opacity of its tiles, the chevron's turn.
     setAmount(amount) {
         this._amount = clamp01(amount);
+        if (this._drag?.active)
+            this._effects = this._amount;   // under the finger the labels are where the tiles are
         this._apply();
+    }
+
+    // What fades with the labels (their opacity, the tiles of the hidden rows) at `effects`, 0 collapsed to 1 expanded.
+    setEffects(effects) {
+        this._effects = clamp01(effects);
+        this._pose();
     }
 
     _apply() {
@@ -183,21 +217,18 @@ export class QuickSettingsExpand {
             this._clipped = true;
             grid.clip_to_allocation = true;
             grid.set_height(Math.round(visible));
-            this._fade();
+            this._pose();
         }
         this._chevron.child.rotation_angle_z = 180 * amount;
         this._chevron.checked = amount >= 0.5;
         this._onChange();
     }
 
-    // The tiles under the first row fade as the visible height crosses them; read again whenever the grid is laid out (the first
-    // opening lays it out after the form is applied).
-    _fade() {
-        if (!this._clipped)
-            return;
-        const visible = heightAt({collapsed: this._collapsed, expanded: this._expanded, amount: this._amount});
-        for (const {actor, y, bottom, tile} of this._items())
-            actor.opacity = tile && y > this._collapsed - 1 ? Math.round(255 * childOpacity({y, bottom, visible})) : 255;
+    // The tiles in their pose between the two forms; read again whenever the grid is laid out (the first opening lays it out after
+    // the form is applied).
+    _pose() {
+        if (this._clipped)
+            this._tiles.pose(this._amount, this._effects);
     }
 
     // The grid as the Shell made it: its natural height, no clip, every child opaque.
@@ -205,8 +236,7 @@ export class QuickSettingsExpand {
         this._clipped = false;
         this._grid.set_height(-1);
         this._grid.clip_to_allocation = false;
-        for (const child of this._grid.get_children())
-            child.opacity = 255;
+        this._tiles.rest();
     }
 
     // --- the drag --------------------------------------------------------------------------------------------------------------
@@ -286,6 +316,8 @@ export class QuickSettingsExpand {
         this._ids = [];
         this._stop();
         this._release();
+        this._tiles.destroy();
+        retirerPropriete(this._holder, EFFECTS_PROPERTY);
         retirerPropriete(this._holder, PROPERTY);
         this._menu.box.remove_child(this._chevron);
         this._chevron.destroy();
