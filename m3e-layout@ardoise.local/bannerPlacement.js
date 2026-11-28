@@ -14,6 +14,8 @@
 //   - the Shell blocks the banners while a menu of their bar box is open (ui/panel.js: bannerBlocked). ChromeOS does not:
 //     the popups stay above the open bubble (NotifierCollisionHandler). The block is ignored here and the tray moves up
 //     over the open bubble instead, with the springs of the layout (FastSpatial; Chromium's kMoveDown is 120 ms);
+//   - the OSD (volume, brightness) takes the same corner and is below the banner (osdPlacement.js): its box is one more
+//     obstacle the banner stands above, a gap over it, as ChromeOS stacks shelf, slider bubble, popups;
 //   - disabling puts alignment, block and classes back.
 // Do-not-disturb, fullscreen and lock screen are decided by the Shell (sources' policies, sessionMode): untouched.
 import Clutter from 'gi://Clutter';
@@ -23,6 +25,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {animer, SPRING} from './motion.js';
 import {POPUP_GAP, bubbleLift} from './bannerLogic.js';
+import {OsdPlacement} from './osdPlacement.js';
 
 export const PLACEMENT_CLASS = 'm3e-banners-shelf';
 export const WIDE_CLASS = 'm3e-banners-wide';   // ChromeOS's popup width (component.shelf.notification-width-ash), behind a setting
@@ -61,6 +64,9 @@ export class BannerPlacement {
             this._ids.push([menu.actor, menu.actor.connect('notify::allocation', () => this._queueLift())]);
         }
         this._ids.push([bin, bin.connect('notify::allocation', () => this._queueLift())]);
+        // The OSD takes the same corner: shown, it is one more thing a banner stands above (a banner arriving meanwhile enters
+        // already lifted, an OSD arriving under a banner pushes it in one move).
+        this._osd = new OsdPlacement(() => this._queueLift());
         // The shelf's box moves with the hotseat's reveal and its morph.
         const box = Main.layoutManager.panelBox;
         for (const signal of ['notify::translation-y', 'notify::y', 'notify::height', 'notify::visible'])
@@ -81,6 +87,8 @@ export class BannerPlacement {
         for (const [obj, id] of this._ids)
             obj.disconnect(id);
         this._ids = [];
+        this._osd?.destroy();
+        this._osd = null;
         if (this._laterId)
             global.compositor.get_laters().remove(this._laterId);
         this._laterId = 0;
@@ -111,7 +119,7 @@ export class BannerPlacement {
         });
     }
 
-    // The things the banner must stand above: the open bubbles (a gap of POPUP_GAP above them) and the shelf's box where it
+    // The things the banner must stand above: the open bubbles and the OSD's box (a gap of POPUP_GAP above them) and the shelf's box where it
     // rises above the work area's bottom, i.e. the hotseat (the shelf's own bottom gap above it, like the clamshell's).
     _obstacles() {
         const out = MENUS.map(key => {
@@ -121,6 +129,7 @@ export class BannerPlacement {
         const box = Main.layoutManager.panelBox;
         const [, boxTop] = box.get_transformed_position();
         out.push(box.visible ? {top: boxTop, gap: this._edgeGap()} : null);
+        out.push(this._osd?.obstacle() ?? null);
         return out;
     }
 
