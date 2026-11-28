@@ -35,8 +35,10 @@ const rtlOf = actor => actor.get_text_direction() === Clutter.TextDirection.RTL;
 export class CollapsedTiles {
     // `grid`: the quick settings' grid; `isTile`: what a tile is among its children.
     // `onChange`: called when a tile of the grid appears, goes or is added or removed (the poses are then out of date).
-    constructor(grid, isTile, onChange) {
+    // `control`: the expand control, a tile kept last in the grid that has its place in the collapsed row (collapsedPlan).
+    constructor(grid, isTile, onChange, control = null) {
         this._grid = grid;
+        this._control = control;
         this._isTile = isTile;
         this._onChange = onChange;
         this._tiles = [];
@@ -76,7 +78,8 @@ export class CollapsedTiles {
         const tiles = children.filter(this._isTile);
         const boxes = tiles.map(t => ({x: t.x, y: t.y, w: t.width, h: t.height}));
         const plan = collapsedPlan({expanded: boxes, gridW: grid.width, columns: layout.n_columns,
-            spacing: {column: layout.column_spacing, row: layout.row_spacing}, rtl});
+            spacing: {column: layout.column_spacing, row: layout.row_spacing}, rtl,
+            control: tiles.length > 0 && tiles.at(-1) === this._control});
         this._rtl = rtl;
         this._tiles = tiles.map((actor, i) => this._describe(actor, boxes[i], plan[i], rtl));
         for (const t of this._tiles) {
@@ -96,7 +99,7 @@ export class CollapsedTiles {
         const pad = at ? (rtl ? expanded.w - (at.x + icon.width) : at.x) : 0;
         return {actor, expanded, collapsed, hidden: hiddenWhenCollapsed(collapsed),
             // Only a tile that is wider expanded than collapsed narrows, and shows its title again; an icon tile keeps its width.
-            narrows: !small && expanded.w > collapsed.w + 0.5, icon, iconW: icon?.width ?? 0, pad,
+            narrows: !small && actor !== this._control && expanded.w > collapsed.w + 0.5, icon, iconW: icon?.width ?? 0, pad,
             title: small ? null : title, menuButton: byClass(actor, 'quick-toggle-menu-button'),
             clip: actor.clip_to_allocation, align: actor.x_align, menuButtonShown: byClass(actor, 'quick-toggle-menu-button')?.visible,
             pose: null, ids: []};

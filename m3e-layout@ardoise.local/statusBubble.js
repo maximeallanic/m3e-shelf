@@ -10,7 +10,7 @@
 //   - the bubble: the quick settings menu's card gets, above its grid, the clock menu's notification list (the very actor, moved):
 //     notifications, then the quick settings nearest the button, as ChromeOS stacks them. The quick settings' own code (the submenu
 //     overlay bound to the grid, qsScroll.js wrapping the grid in a scroll view) is untouched: only a sibling is added above the grid.
-//     The quick settings open collapsed (the header, the sliders and one row of tiles); a chevron and a drag expand them to the whole
+//     The quick settings open collapsed (the header, the sliders and one row of tiles); the expand control and a drag expand them to the whole
 //     grid, and back, on ChromeOS's own motion (statusBubbleExpand.js);
 //   - the calendar: the clock menu's own popover, whose notification list has moved to the bubble: the calendar and its events, anchored
 //     on the date in the pill (as ChromeOS's DateTray opens its calendar bubble from the date), one menu at a time with the quick
@@ -87,7 +87,7 @@ export class StatusBubble {
         box.add_style_class_name(BUBBLE_CLASS);
         messages.setCaptureContainer(menu.actor);
 
-        // The quick settings open collapsed; the chevron and a drag expand them.
+        // The quick settings open collapsed; the expand control and a drag expand them.
         this._expand = new QuickSettingsExpand(menu, () => this._queueFit());
 
         // The calendar: the clock menu's popover anchors on the date, which a press on the pill opens it from.
@@ -234,7 +234,7 @@ export class StatusBubble {
         });
     }
 
-    // The notification list's bound: the card's content height less the quick settings at their expanded height (and the chevron).
+    // The notification list's bound: the card's content height less the quick settings at their expanded height (the control is a tile of the grid).
     _fit() {
         const {_menu: menu, _messages: messages} = this;
         if (!this._qs || !menu.isOpen)
@@ -249,7 +249,7 @@ export class StatusBubble {
             available = contentLimit({workAreaHeight: area.height, gap: GAP, chrome}) -
                 (node.get_vertical_padding() + node.get_border_width(St.Side.TOP) + node.get_border_width(St.Side.BOTTOM));
         }
-        const others = this._expand.expandedHeight() + this._expand.chevronHeight();
+        const others = this._expand.expandedHeight();
         const max = listMax({available, others});
         // St's max-height bounds the content box: the list's own padding, border and margins come on top of it.
         const listNode = messages.get_theme_node();

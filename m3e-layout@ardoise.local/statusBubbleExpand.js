@@ -8,7 +8,10 @@
 //   - one expanded amount from 0 to 1 drives it. The quick settings' height goes linearly from the collapsed one to the expanded one
 //     (CalculatePreferredSize); the tiles of the rows under the first one fade as the visible height crosses them
 //     (UnifiedSlidersContainerView::UpdateOpacity) and the bubble, anchored on the shelf, grows upward with them;
-//   - the chevron (ChromeOS's collapse button) toggles it: a SlideAnimation of component.shelf.bubble-expand-duration (500 ms) on
+//   - the expand control toggles it. It is the last tile of the grid (F-f2-02): in the collapsed form the last column of the row of tiles,
+//     in the expanded form the end of the grid, where the layout puts it; a tile like the others (shape and colour morph, press bounce),
+//     its icon turned half a turn with the amount, not a button of ChromeOS's under the grid (Chromium 108's collapse button, which
+//     had a row of its own). A SlideAnimation of component.shelf.bubble-expand-duration (500 ms) on
 //     EASE_IN_OUT (component.shelf.bubble-expand-curve), interruptible: a toggle during the motion turns it round from where it is;
 //   - a drag (a finger on the bubble, vertical) follows the finger: the amount is where the finger has taken it, a release settles
 //     on the nearer end, a fling on the side of its direction (statusBubbleLogic.js); a tile menu that opens expands the quick
@@ -16,18 +19,18 @@
 // The state the user left is the one the bubble opens in (ChromeOS: set_expanded_on_open); the first opening is collapsed.
 // Nothing of the Shell's quick settings is replaced: the grid keeps its layout and its children, only its height (clipped) and the
 // opacity of its tiles are driven, and are given back whole when this is destroyed.
-import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
-import St from 'gi://St';
+import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 import {animer, proprieteVirtuelle, retirerPropriete, animationsOn} from './motion.js';
 import {TOKENS} from './m3e/tokens.js';
 import {clamp01, collapsedBottom, dragAmount, heightAt, settle} from './statusBubbleLogic.js';
 import {CollapsedTiles} from './statusBubbleTiles.js';
 
-export const CHEVRON_CLASS = 'm3e-bubble-chevron';
+// The expand control's class: it opts the tile out of qsSmall.js (m3e-extensions), which gives every other tile of the grid a span.
+export const CONTROL_CLASS = 'm3e-grid-control';
 // What the Shell's quick settings tiles are: a QuickToggle ('quick-toggle') or a QuickMenuToggle, a button around one ('quick-toggle-has-menu'); the
 // header (system item) and the sliders are the others.
 export const isTile = actor => Boolean(actor.has_style_class_name?.('quick-toggle') || actor.has_style_class_name?.('quick-toggle-has-menu'));
@@ -52,28 +55,30 @@ export class QuickSettingsExpand {
         this._onChange = onChange;
         this._amount = expandedOnOpen ? 1 : 0;
         this._effects = this._amount;   // what fades with the labels (statusBubbleTiles.js): its own spring, the finger's in a drag
-        this._tiles = new CollapsedTiles(this._grid, isTile, () => this._tilesChanged());
         this._ids = [];
         this._tileMenus = new WeakSet();
         this._measured = null;
         this._clipped = false;
         this._drag = null;
 
-        // The chevron: a round icon button under the grid, turned half a turn with the amount.
-        // Named by the Shell's own catalog (« Quick Settings »: every language the Shell speaks) and exposed as a toggle: its state says
-        // whether the quick settings are expanded.
-        this._chevron = new St.Button({style_class: CHEVRON_CLASS, can_focus: true, x_align: Clutter.ActorAlign.CENTER,
-            toggle_mode: true, accessible_role: Atk.Role.TOGGLE_BUTTON, accessible_name: GLib.dgettext('gnome-shell', 'Quick Settings'),
-            child: new St.Icon({icon_name: 'pan-up-symbolic'})});
-        this._chevron.connect('clicked', () => this.toggle());
-        this._chevron.child.set_pivot_point(0.5, 0.5);
-        // The chevron carries the virtual property the engine animates: its timeline runs while the chevron is mapped, with the bubble.
-        this._holder = this._chevron;
+        // The control: a tile of one column, the icon alone, the last of the grid. Named by the Shell's own catalog (« Quick Settings »: every
+        // language the Shell speaks); a toggle whose state says whether the quick settings are expanded (it is `checked` with the target,
+        // so a press answers at once; the haptic of the tiles' toggles, bascule-on / bascule-off, plays on it as on any tile).
+        const name = GLib.dgettext('gnome-shell', 'Quick Settings');
+        this._control = new QuickSettings.QuickToggle({title: name, iconName: 'pan-down-symbolic',
+            style_class: `quick-toggle button ${CONTROL_CLASS}`, accessible_name: name});
+        this._control._title.get_parent().hide();   // the icon alone: the title stays the accessible name
+        this._control._icon.set({x_expand: true, x_align: Clutter.ActorAlign.CENTER});
+        this._control._icon.set_pivot_point(0.5, 0.5);
+        this._control.connect('clicked', () => this.toggle());
+        this._tiles = new CollapsedTiles(this._grid, isTile, () => this._tilesChanged(), this._control);
+        // The control carries the virtual property the engine animates: its timeline runs while the control is mapped, with the bubble.
+        this._holder = this._control;
         this._path = proprieteVirtuelle(this._holder, PROPERTY, {lire: () => this._amount, ecrire: v => this.setAmount(v)});
         this._effectsPath = proprieteVirtuelle(this._holder, EFFECTS_PROPERTY, {lire: () => this._effects,
             ecrire: v => this.setEffects(v)});
         const box = menu.box;
-        box.add_child(this._chevron);
+        menu.addItem(this._control, 1);
 
         this._ids.push([menu, menu.connect('open-state-changed', (_m, open) => {
             if (open)
@@ -83,6 +88,8 @@ export class QuickSettingsExpand {
         })]);
         this._ids.push([box, box.connect('captured-event', (_a, event) => this._touch(event))]);
         this._ids.push([this._grid, this._grid.connect('notify::allocation', () => this._pose())]);
+        // Whatever the other extensions add to the grid goes before the control: it is the last tile.
+        this._ids.push([this._grid, this._grid.connect('child-added', (_g, actor) => this._last(actor))]);
     }
 
     get amount() {
@@ -93,9 +100,10 @@ export class QuickSettingsExpand {
         return this._target ?? this._amount >= 0.5;
     }
 
-    // The quick settings as tall as the chevron row, for the list's bound.
-    chevronHeight() {
-        return this._chevron.get_preferred_height(-1)[1];
+    // The control goes back to the end of the grid when a tile was added after it.
+    _last(actor) {
+        if (actor !== this._control && this._grid.get_last_child() !== this._control)
+            this._grid.set_child_above_sibling(this._control, null);
     }
 
     // Natural height of the whole grid: what the layout asks, whatever height the grid is given.
@@ -175,6 +183,7 @@ export class QuickSettingsExpand {
         if (this._measured === null || (this.expanded === Boolean(target) && this._amount === target))
             return;
         this._target = target;
+        this._control.checked = Boolean(target);
         if (!animationsOn()) {
             this._effects = target;
             this.setAmount(target);
@@ -193,7 +202,7 @@ export class QuickSettingsExpand {
         this._target = null;
     }
 
-    // Sets the expanded amount: the grid's visible height and the opacity of its tiles, the chevron's turn.
+    // Sets the expanded amount: the grid's visible height and the opacity of its tiles, the control's turn.
     setAmount(amount) {
         this._amount = clamp01(amount);
         if (this._drag?.active)
@@ -224,8 +233,8 @@ export class QuickSettingsExpand {
             grid.set_width(this._width);
             this._pose();
         }
-        this._chevron.child.rotation_angle_z = 180 * amount;
-        this._chevron.checked = amount >= 0.5;
+        this._control._icon.rotation_angle_z = 180 * amount;
+        this._control.checked = this.expanded;
         this._onChange();
     }
 
@@ -325,7 +334,6 @@ export class QuickSettingsExpand {
         this._tiles.destroy();
         retirerPropriete(this._holder, EFFECTS_PROPERTY);
         retirerPropriete(this._holder, PROPERTY);
-        this._menu.box.remove_child(this._chevron);
-        this._chevron.destroy();
+        this._control.destroy();
     }
 }

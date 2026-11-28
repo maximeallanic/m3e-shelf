@@ -25,6 +25,20 @@ same('collapsed: the first row stays shown, the next is hidden', plan.map(hidden
 const rtl = collapsedPlan({expanded, gridW: 408, columns: 4, spacing, rtl: true});
 same('collapsed, right-to-left: the rows are mirrored', rtl.map(p => p.x), [315, 210, 105, 0, 315]);
 same('collapsed: no tile, no plan', collapsedPlan({expanded: [], gridW: 408, columns: 4, spacing}), []);
+// The expand control is the last box of the grid: it takes the last column of the first row, the tiles fill the others.
+const withControl = expanded.concat([{x: 0, y: 256, w: 93, h: 56}]);
+const planC = collapsedPlan({expanded: withControl, gridW: 408, columns: 4, spacing, control: true});
+same('control: last column of the first row, three tiles before it, the rest hidden below',
+    planC.map(p => [p.x, p.y, p.row]), [[0, 52, 0], [105, 52, 0], [210, 52, 0], [0, 120, 1], [105, 120, 1], [315, 52, 0]]);
+same('control: never hidden', planC.map(hiddenWhenCollapsed), [false, false, false, true, true, false]);
+same('control: fewer tiles than columns, it still keeps the last column',
+    collapsedPlan({expanded: expanded.slice(0, 1).concat([{x: 0, y: 120, w: 93, h: 56}]), gridW: 408, columns: 4, spacing, control: true}).map(p => [p.x, p.row]),
+    [[0, 0], [315, 0]]);
+same('control: alone', collapsedPlan({expanded: [{x: 0, y: 52, w: 93, h: 56}], gridW: 408, columns: 4, spacing, control: true}).map(p => [p.x, p.row]), [[315, 0]]);
+same('control, right-to-left: the last column is the left one', collapsedPlan({expanded: withControl, gridW: 408, columns: 4, spacing, rtl: true, control: true}).map(p => p.x),
+    [315, 210, 105, 315, 210, 0]);
+same('control: the pose at 1 is the expanded box', tilePose({collapsed: planC[5], expanded: withControl[5], amount: 1}), {dx: 0, dy: 0, width: 93});
+same('control: the pose at 0 is the last column of the first row', tilePose({collapsed: planC[5], expanded: withControl[5], amount: 0}), {dx: 315, dy: -204, width: 93});
 same('lead: left edge, or right edge when mirrored', [leadOf(expanded[1], false), leadOf(expanded[1], true)], [105, 303]);
 
 same('pose at 0 is the collapsed box', tilePose({collapsed: plan[3], expanded: expanded[3], amount: 0}), {dx: 105, dy: -68, width: 93});
