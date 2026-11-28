@@ -143,6 +143,7 @@ export class QuickSettingsExpand {
             this._grid.get_allocation_box();
             this._collapsed = this.measure();
             this._expanded = this.expandedHeight();
+            this._width = this._grid.width;
             if (!again) {
                 this._amount = expandedOnOpen ? 1 : 0;
                 this._effects = this._amount;
@@ -218,6 +219,9 @@ export class QuickSettingsExpand {
             this._clipped = true;
             grid.clip_to_allocation = true;
             grid.set_height(Math.round(visible));
+            // The width the grid has expanded stays its own: the layout sizes its columns from the tiles' preferred widths, and a tile
+            // that is given a width of its own (statusBubbleTiles.js) would make the grid, and the card with it, wider or narrower.
+            grid.set_width(this._width);
             this._pose();
         }
         this._chevron.child.rotation_angle_z = 180 * amount;
@@ -236,6 +240,7 @@ export class QuickSettingsExpand {
     _release() {
         this._clipped = false;
         this._grid.set_height(-1);
+        this._grid.set_width(-1);
         this._grid.clip_to_allocation = false;
         this._tiles.rest();
     }
