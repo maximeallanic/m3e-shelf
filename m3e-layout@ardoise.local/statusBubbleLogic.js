@@ -70,3 +70,55 @@ export function settle({amount, velocity = 0, flingMin = 300}) {
         return velocity < 0 ? 1 : 0;
     return amount > 0.5 ? 1 : 0;
 }
+
+// --- The tiles of the collapsed form (statusBubbleTiles.js) ----------------------------------------------------------------------
+// Collapsed, the quick settings show ONE row of tiles one column wide (icon alone); expanded, every tile has the width the grid gave it
+// (one column for an icon tile, two for the others), and the tiles that do not fit the first row are hidden. The grid keeps the layout of
+// its expanded form all the time; the collapsed form is a pose each tile is moved into (a translation, a width), so that a tile moves
+// from one pose to the other as the expanded amount goes from 0 to 1 and the Shell's layout never runs on the way.
+// Boxes are {x, y, w, h} in the grid's coordinates. The "lead" of a box is its edge on the side the text starts: the left edge, or the
+// right edge in a right-to-left session, where the layout mirrors its rows itself (nothing here reads a label or a direction of text).
+
+export const leadOf = (box, rtl) => (rtl ? box.x + box.w : box.x);
+
+// Where the layout would put the tiles if each one took one column: `expanded` is the boxes the layout gave them (in order, visible
+// tiles only), `gridW` the grid's width, `columns` and `spacing` its columns and gaps ({column, row}). Returns, per tile, the box of its
+// collapsed pose (`row`: the row it falls in; row 0 is the one that stays shown).
+// `control`: the last box is the expand control (statusBubbleExpand.js), a tile that is part of the collapsed row: it keeps the last
+// column of row 0 whatever the number of tiles, and the tiles before it fill the other columns of the row, the rest going to the hidden rows.
+export function collapsedPlan({expanded, gridW, columns, spacing, rtl = false, control = false}) {
+    if (expanded.length === 0)
+        return [];
+    const colW = (gridW - (columns - 1) * spacing.column) / columns;
+    const top = Math.min(...expanded.map(b => b.y));
+    const pitch = Math.max(...expanded.map(b => b.h)) + spacing.row;
+    const cell = (col, row, h) => ({x: rtl ? gridW - (col + 1) * colW - col * spacing.column : col * (colW + spacing.column),
+        y: top + row * pitch, w: colW, h, row});
+    const last = expanded.length - 1;
+    const shown = control ? columns - 1 : columns;   // tiles of row 0
+    return expanded.map((box, i) => {
+        if (control && i === last)
+            return cell(columns - 1, 0, box.h);
+        const beyond = i - shown;
+        return beyond < 0 ? cell(i, 0, box.h) : cell(beyond % columns, 1 + Math.floor(beyond / columns), box.h);
+    });
+}
+
+// The pose of a tile at `amount` (0 collapsed, 1 expanded) between its two boxes, as what to write on the actor, whose own allocation
+// is its expanded box laid out with its start aligned: a translation along x (the lead's travel), a translation along y and a width.
+export function tilePose({collapsed, expanded, amount, rtl = false}) {
+    const k = 1 - clamp01(amount);
+    return {dx: k * (leadOf(collapsed, rtl) - leadOf(expanded, rtl)), dy: k * (collapsed.y - expanded.y),
+        width: expanded.w + k * (collapsed.w - expanded.w)};
+}
+
+// How far the icon travels along x so that it stays centred on the tile as the tile narrows, while the title that sits beside it fades
+// out (`effects` 0): the icon is laid out `pad` from the lead edge of the tile at its expanded width, and ends centred at `width`.
+export function iconShift({width, iconW, pad, effects, rtl = false}) {
+    const shift = (1 - clamp01(effects)) * ((width - iconW) / 2 - pad);
+    return rtl ? -shift : shift;
+}
+
+// The first `columns` tiles stay shown when collapsed: a tile is hidden (it fades with the effects, outside the clipped height) when
+// its row is not the first.
+export const hiddenWhenCollapsed = plan => plan.row > 0;
