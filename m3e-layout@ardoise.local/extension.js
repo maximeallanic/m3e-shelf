@@ -22,6 +22,7 @@ import {PenMenu} from './penMenu.js';
 import {ShelfBackground} from './shelfBackground.js';
 import {StatusBubble} from './statusBubble.js';
 import {SPRING, animationsOn, animer, proprieteVirtuelle, retirerPropriete} from './motion.js';
+import {Lifetime} from './lifetime.js';
 import {hold, release} from './screenHold.js';
 import {frames, isActive, isOff, until} from './settle.js';
 
@@ -42,16 +43,20 @@ export default class LayoutSwitch extends Extension {
 
     enable() {
         this._settings = this.getSettings();
+        this._lifetime = new Lifetime();
+        const lifetime = this._lifetime;
         this._changed = this._settings.connect('changed::layout', () => this._switch().catch(e => logError(e, 'm3e-layout')));
         // After startup: the extension manager has loaded the others by then.
         this._startup = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._startup = 0;
-            this._startupLayout().catch(e => logError(e, 'm3e-layout'));
+            this._startupLayout(lifetime).catch(e => logError(e, 'm3e-layout'));
             return GLib.SOURCE_REMOVE;
         });
     }
 
     disable() {
+        this._lifetime?.end();
+        this._lifetime = null;
         if (this._startup)
             GLib.source_remove(this._startup);
         this._startup = 0;
@@ -70,6 +75,7 @@ export default class LayoutSwitch extends Extension {
     // The change of layout, under the screen hold: the capture of the old layout stays until the new one is laid out.
     async _switch() {
         const run = this._switching = {};
+        const lifetime = this._lifetime;
         const chromeos = this._settings.get_string('layout') === 'chromeos';
         if (!chromeos)
             this._dropHotseat();   // before the shelf goes: it restores the shelf's keys it changed
@@ -81,7 +87,9 @@ export default class LayoutSwitch extends Extension {
         this._apply();
         if (chromeos && Main.extensionManager.lookup(SHELF)) {
             await this._shelfReady();
-            this._start();
+            // A disable() or a newer switch during the wait: nothing of this run may be created (its hold is released below).
+            if (lifetime.alive && this._switching === run)
+                this._start();
         } else if (token !== null) {
             await until(() => isActive(DOCK) && isOff(SHELF), SETTLE_LIMIT_MS);
         }
@@ -91,11 +99,12 @@ export default class LayoutSwitch extends Extension {
         }
     }
 
-    async _startupLayout() {
+    async _startupLayout(lifetime) {
         this._apply();
         if (this._settings.get_string('layout') === 'chromeos' && Main.extensionManager.lookup(SHELF)) {
             await this._shelfReady();
-            this._start();
+            if (lifetime.alive)
+                this._start();
         }
     }
 
