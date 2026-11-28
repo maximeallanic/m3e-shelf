@@ -32,6 +32,12 @@ endif
 
 all: extension
 
+# Unit tests (gjs, no Shell, no display); sets the Mutter typelib path the Clutter tests need.
+test:
+	bash tests/run.sh
+
+.PHONY: all test clean
+
 clean:
 	rm -f ./schemas/gschemas.compiled
 
