@@ -512,6 +512,25 @@ export const Panel = GObject.registerClass(
             delete container._dtpOriginalParent
             delete container._dtpOriginalIndex
           })
+        } else {
+          // M3E: disabled during a lock. The containers stay direct children of the stock panel, where the shelf
+          // moved them, and the stock allocator knows only the three boxes: the container the lock screen still
+          // shows (quick settings) stayed mapped without an allocation (Clutter "needs an allocation", one line
+          // per actor and per frame until the unlock). Let the stock panel place its own indicators for the
+          // session mode, as it does at every mode switch: it shows the ones the mode lists in its boxes and
+          // hides the others.
+          ;['activities', systemMenuName, 'dateMenu'].forEach((b) => {
+            let container = this.statusArea[b].container
+
+            Object.values(STATUS_HOOKS).forEach((c) =>
+              this.statusArea[b].remove_style_class_name(c),
+            )
+
+            delete container._dtpOriginalParent
+            delete container._dtpOriginalIndex
+          })
+
+          this.panel._updatePanel()
         }
 
         if (this.statusArea.quickSettings?.menu) {
