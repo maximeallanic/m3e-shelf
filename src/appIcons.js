@@ -46,6 +46,7 @@ import { EventEmitter } from 'resource:///org/gnome/shell/misc/signals.js'
 import { Hold } from './intellihide.js'
 import * as Utils from './utils.js'
 import { getMotion } from './m3eMotion.js'
+import { FileHover } from './fileHover.js'
 import * as PanelSettings from './panelSettings.js';
 import * as Taskbar from './taskbar.js'
 import {
@@ -343,6 +344,7 @@ export const TaskbarAppIcon = GObject.registerClass(
 
     _onDestroy() {
       this._stopIndicatorMove()
+      this._fileHover?.leave()
       super._onDestroy()
 
       if (this._updateIconIdleId) {
@@ -1601,19 +1603,66 @@ export const TaskbarAppIcon = GObject.registerClass(
       this._maybeUpdateNumberOverlay()
     }
 
+    // M3E: a file held above the icon marks it as the target (the theme's dragged state layer, .m3e-drag-over, which St eases in
+    // and out with the other layers) and only a hold of FILE_HOVER_MS brings the application forward (see fileHover.js); a file
+    // that merely crosses the shelf changes no window. The layer goes when the file leaves the icon, is dropped (drag-end) or the
+    // icon is destroyed. Reduced motion: St plays no transition, the layer changes at once.
+    _ensureFileHover() {
+      if (this._fileHover) return this._fileHover
+      this._fileHover = new FileHover({
+        timers: {
+          set: (ms, fn) =>
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+              fn()
+              return GLib.SOURCE_REMOVE
+            }),
+          clear: (id) => GLib.source_remove(id),
+        },
+        onEnter: () => this._fileOverEnter(),
+        onHold: () => this._bringForwardForFile(),
+        onLeave: () => this._fileOverLeave(),
+      })
+      return this._fileHover
+    }
+
+    _fileOverEnter() {
+      this.add_style_class_name('m3e-drag-over')
+      // The motion events over another actor, and the end of the drag, take the layer away.
+      this._fileDragMonitor = {
+        dragMotion: (event) => {
+          if (!event.targetActor || !this.contains(event.targetActor))
+            this._fileHover.leave()
+          return DND.DragMotionResult.CONTINUE
+        },
+      }
+      DND.addDragMonitor(this._fileDragMonitor)
+      Main.xdndHandler.connectObject('drag-end', () => this._fileHover.leave(), this)
+    }
+
+    _fileOverLeave() {
+      this.remove_style_class_name('m3e-drag-over')
+      if (this._fileDragMonitor) {
+        DND.removeDragMonitor(this._fileDragMonitor)
+        this._fileDragMonitor = null
+      }
+      Main.xdndHandler.disconnectObject(this)
+    }
+
+    _bringForwardForFile() {
+      if (!this._nWindows && !this.window) return
+
+      if (this._nWindows == 1 || this.window) {
+        this.window
+          ? Main.activateWindow(this.window)
+          : activateFirstWindow(this.app, this.monitor)
+      } else
+        this.dtpPanel.panelManager.showFocusedAppInOverview(this.app, true)
+    }
+
     handleDragOver(source) {
       if (source == Main.xdndHandler) {
         this._previewMenu.close(true)
-
-        if (!this._nWindows && !this.window)
-          return DND.DragMotionResult.MOVE_DROP
-
-        if (this._nWindows == 1 || this.window) {
-          this.window
-            ? Main.activateWindow(this.window)
-            : activateFirstWindow(this.app, this.monitor)
-        } else
-          this.dtpPanel.panelManager.showFocusedAppInOverview(this.app, true)
+        this._ensureFileHover().motion()
 
         return DND.DragMotionResult.MOVE_DROP
       }
