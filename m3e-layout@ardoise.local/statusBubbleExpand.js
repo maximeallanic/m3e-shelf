@@ -138,8 +138,9 @@ export class QuickSettingsExpand {
             if (!this._grid.mapped && ++this._tries < LAYOUT_TRIES)
                 return GLib.SOURCE_CONTINUE;
             this._laterId = 0;
-            if (again)   // nothing asked the layout again since the change: it runs now, by hand, on the grid's own box
-                this._grid.allocate(this._grid.get_allocation_box());
+            // The boxes read below are the layout's: asking for the grid's allocation runs the stage's layout if one is pending (the
+            // first opening reads tiles that were never laid out, all at y = 0, otherwise).
+            this._grid.get_allocation_box();
             this._collapsed = this.measure();
             this._expanded = this.expandedHeight();
             if (!again) {
