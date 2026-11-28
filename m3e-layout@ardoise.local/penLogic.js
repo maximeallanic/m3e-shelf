@@ -152,3 +152,14 @@ export function labelPosition({center, item, size, bounds, itemSize = ITEM_SIZE,
     const y = Math.min(Math.max(cy - size.height / 2, bounds.y + edge), bounds.y + bounds.height - edge - size.height);
     return {x, y};
 }
+
+// Drops, in place, the points of a laser trail older than `ttl` ms (they are in time order, so the old ones are at the front).
+// Returns the array. One splice per frame instead of a new list.
+export function pruneTrail(points, now, ttl) {
+    let old = 0;
+    while (old < points.length && now - points[old].t >= ttl)
+        old++;
+    if (old)
+        points.splice(0, old);
+    return points;
+}

@@ -3,9 +3,11 @@
 // Laser pointer: a dot at the pen's tip (hover included, which a stylus reports above the glass) and a trail that fades in
 // TRAIL_MS. The overlay is the same as the annotation's, but what is drawn goes away by itself, so that a presentation is
 // never left covered in lines.
+import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 
 import {PenOverlay} from './penOverlay.js';
+import {pruneTrail} from './penLogic.js';
 
 const TRAIL_MS = 800;
 const DOT_RADIUS = 7;
@@ -19,7 +21,7 @@ export class LaserPointer extends PenOverlay {
         });
         this._points = [];
         this._tip = null;
-        this._tick = 0;
+        this._timeline = null;
     }
 
     begin(x, y) {
@@ -39,25 +41,29 @@ export class LaserPointer extends PenOverlay {
         this.redraw();
     }
 
-    // Repaints while some of the trail is still visible.
+    // Repaints, once per frame of the stage, while some of the trail is still visible. The timeline only paces the frames
+    // (it is never read for its progress): it ends itself when the trail is gone.
     _run() {
-        if (this._tick)
+        if (this._timeline)
             return;
-        this._tick = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
-            const now = GLib.get_monotonic_time() / 1000;
-            this._points = this._points.filter(p => now - p.t < TRAIL_MS);
+        const timeline = new Clutter.Timeline({actor: this.canvas, duration: TRAIL_MS, repeat_count: -1});
+        timeline.connect('new-frame', () => {
+            pruneTrail(this._points, GLib.get_monotonic_time() / 1000, TRAIL_MS);
             this.redraw();
-            if (this._points.length)
-                return GLib.SOURCE_CONTINUE;
-            this._tick = 0;
-            return GLib.SOURCE_REMOVE;
+            if (!this._points.length)
+                this._halt();
         });
+        this._timeline = timeline;
+        timeline.start();
+    }
+
+    _halt() {
+        this._timeline?.stop();
+        this._timeline = null;
     }
 
     stop() {
-        if (this._tick)
-            GLib.source_remove(this._tick);
-        this._tick = 0;
+        this._halt();
         this._points = [];
         this._tip = null;
     }
