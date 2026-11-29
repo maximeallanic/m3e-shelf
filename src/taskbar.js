@@ -120,7 +120,13 @@ export const TaskbarActor = GObject.registerClass(
       let [, , upper, , , pageSize] =
         scrollview[orientation[0] + 'adjustment'].get_values()
       upper = Math.floor(upper)
-      scrollview._dtpFadeSize = upper > pageSize ? this._delegate.iconSize : 0
+      let fadeSize = upper > pageSize ? this._delegate.iconSize : 0
+
+      // The fades follow the size they are given; their visibility is set before the next layout, not from here.
+      if (fadeSize !== scrollview._dtpFadeSize) {
+        scrollview._dtpFadeSize = fadeSize
+        this._delegate._queueScrollviewFade()
+      }
 
       if (
         this._currentBackgroundColor !==
@@ -289,6 +295,9 @@ export const Taskbar = class extends EventEmitter {
       this._box,
       this._redisplay.bind(this),
     )
+    this._fadeWorkId = Main.initializeDeferredWork(this._container, () =>
+      this._maybeUpdateScrollviewFade(),
+    )
 
     this._settings = new Gio.Settings({ schema_id: 'org.gnome.shell' })
 
@@ -422,16 +431,26 @@ export const Taskbar = class extends EventEmitter {
     this._disconnectWorkspaceSignals()
   }
 
+  // Shows the fades the scroll position and the content call for, hides both when the content fits. Showing or hiding an actor
+  // queues a relayout of its ancestors: never call this while the taskbar is being allocated (see _queueScrollviewFade).
   _maybeUpdateScrollviewFade(adjustment) {
-    if (this._scrollView._dtpFadeSize) {
-      adjustment =
-        adjustment ||
-        this._scrollView[this.dtpPanel.getOrientation()[0] + 'adjustment']
-      let [value, , upper, , , pageSize] = adjustment.get_values()
+    adjustment =
+      adjustment ||
+      this._scrollView[this.dtpPanel.getOrientation()[0] + 'adjustment']
+    let [value, , upper, , , pageSize] = adjustment.get_values()
+    let fades = !!this._scrollView._dtpFadeSize
 
-      this._fadeLeft.visible = value > 0
-      this._fadeRight.visible = value + pageSize < upper
-    }
+    this._fadeLeft.visible = fades && value > 0
+    this._fadeRight.visible = fades && value + pageSize < upper
+  }
+
+  // The adjustment's upper and page size change while the scrollview is being allocated (St.ScrollView sets them from its
+  // allocate): the fades are updated before the next layout instead, as the Shell does for deferred work. Updated in place, they
+  // queued a relayout of the container and its bin, which the allocation in progress had just cleared: Clutter logged "Can't
+  // update stage views ... needs an allocation" for both, on every shrink out of the overflow (a favorite removed from a full
+  // shelf), and painted them with a stale allocation.
+  _queueScrollviewFade() {
+    Main.queueDeferredWork(this._fadeWorkId)
   }
 
   _onScrollEvent(actor, event) {
@@ -476,7 +495,7 @@ export const Taskbar = class extends EventEmitter {
   _onScrollSizeChange(adjustment) {
     // Update minimization animation target position on scrollview change.
     this._updateAppIcons()
-    this._maybeUpdateScrollviewFade()
+    this._queueScrollviewFade()
 
     // When applications are ungrouped and there is some empty space on the horizontal taskbar,
     // force a fixed label width to prevent the icons from "wiggling" when an animation runs
