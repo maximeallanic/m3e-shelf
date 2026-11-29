@@ -42,7 +42,9 @@ const LAYOUT_TRIES = 30;   // frames the grid is waited for to be laid out
 const DRAG_SLOP = 8;   // px of vertical travel before a touch is a drag (and not a tap on a tile)
 const PROPERTY = 'm3e-bubble-expanded';
 const EFFECTS_PROPERTY = 'm3e-bubble-effects';
-const EFFECTS_SEUIL = 0.005;   // the effects run 0..1: the engine's default visibility threshold (0.5) would end the spring half way
+// The expanded amount and the effects run 0..1: the engine's default threshold for a virtual property (0.5, in px) would end a curve
+// or a spring half way, and an interruption between 0 and 0.5 of the course would jump to its target in one frame.
+const AMOUNT_SEUIL = 0.005;
 
 // What the user left, for the next opening (ChromeOS: the model's expanded_on_open): the first opening is collapsed.
 let expandedOnOpen = false;
@@ -190,15 +192,15 @@ export class QuickSettingsExpand {
             this._target = null;
             return;
         }
-        animer(this._holder, {[this._path]: target}, {ressort: MOTION, fin: () => { this._target = null; }});
+        animer(this._holder, {[this._path]: target}, {ressort: MOTION, seuil: AMOUNT_SEUIL, fin: () => { this._target = null; }});
         // The labels come in on the default effects spring and go out on the fast one, as the tiles that enter or leave a scene do.
-        animer(this._holder, {[this._effectsPath]: target}, {ressort: target ? 'DefaultEffects' : 'FastEffects', seuil: EFFECTS_SEUIL});
+        animer(this._holder, {[this._effectsPath]: target}, {ressort: target ? 'DefaultEffects' : 'FastEffects', seuil: AMOUNT_SEUIL});
     }
 
     // Ends the slide where it is: the property is taken over by a motion that is already there (a track belongs to one animation).
     _stop() {
-        animer(this._holder, {[this._path]: this._amount}, {ressort: HOLD});
-        animer(this._holder, {[this._effectsPath]: this._effects}, {ressort: HOLD, seuil: EFFECTS_SEUIL});
+        animer(this._holder, {[this._path]: this._amount}, {ressort: HOLD, seuil: AMOUNT_SEUIL});
+        animer(this._holder, {[this._effectsPath]: this._effects}, {ressort: HOLD, seuil: AMOUNT_SEUIL});
         this._target = null;
     }
 
