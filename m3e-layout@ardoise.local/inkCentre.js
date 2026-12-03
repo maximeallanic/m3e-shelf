@@ -7,10 +7,9 @@
 // with Roboto at 11 px the digit sits about a pixel above the middle of a 16 px disc. The cause is the difference between the
 // line box and the ink, which depends on the font, its size, the script and the glyphs shown, so it is measured on the layout
 // that is drawn (Pango's ink rectangle of the actual text) and not tuned for one scale or one language: the text actor is moved
-// by the distance between the middle of its ink and the middle of the label, in whole physical pixels (a text moved by a
-// fraction of a pixel is resampled and blurs).
+// by the distance between the middle of its ink and the middle of the label, in whole pixels of the text's own texture (a text moved by
+// a fraction of one is resampled and blurs).
 import Pango from 'gi://Pango';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 // The distance, in logical px, to move the text of `label` down so that the middle of its ink is the middle of the label's box
 // (negative: up). 0 while the label has no text or no allocation yet.
@@ -21,7 +20,7 @@ export function inkOffset(label) {
     const [ink] = text.get_layout().get_extents();
     if (ink.width <= 0 || ink.height <= 0)
         return 0;
-    // The layout is laid out at the resolution the text is drawn at (physical pixels), the allocation is in logical pixels.
+    // The layout is laid out at the resolution the text is drawn at (the texture's pixels, resource scale), the allocation is in logical pixels.
     const inkMiddle = text.get_allocation_box().y1 + (ink.y + ink.height / 2) / Pango.SCALE / text.get_resource_scale();
     return label.get_allocation_box().get_height() / 2 - inkMiddle;
 }
@@ -31,8 +30,10 @@ export function inkOffset(label) {
 export function centreInk(label) {
     const text = label.clutter_text;
     const apply = () => {
-        const scale = global.display.get_monitor_scale(Main.layoutManager.primaryIndex) || 1;
-        text.translation_y = Math.round(inkOffset(label) * scale) / scale;
+        // The text is drawn into a texture at the resolution Clutter picked for it (the monitor's scale rounded up), then laid on the
+        // monitor: moving it by a whole number of that texture's pixels moves the glyphs without resampling them.
+        const grid = text.get_resource_scale() || 1;
+        text.translation_y = Math.round(inkOffset(label) * grid) / grid;
     };
     text.connect('notify::text', apply);
     text.connect('notify::allocation', apply);
