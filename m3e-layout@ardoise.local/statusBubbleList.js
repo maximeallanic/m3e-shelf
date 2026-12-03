@@ -30,6 +30,10 @@ export class ListPresence {
         this._natural = 0;
         this._folding = false;
         this._path = proprieteVirtuelle(list, PROPERTY, {lire: () => this._amount, ecrire: v => this._set(v)});
+        // The Shell's "No Notifications" placeholder is bound to `empty` and would show while the list folds away, and its natural height
+        // would grow the list: it takes no room and is clipped, for good while the bubble lives.
+        this._placeholder = list._placeholder ?? null;
+        this._placeholder?.set({height: 0, clip_to_allocation: true});
         this._id = this._view.connect('notify::empty', () => this._sync(true));
         this._sync(false);
     }
@@ -40,6 +44,7 @@ export class ListPresence {
         retirerPropriete(this._list, PROPERTY);
         this._reset();
         this._list.visible = true;
+        this._placeholder?.set({height: -1, clip_to_allocation: false});
     }
 
     // True while the list takes room in the bubble.
