@@ -84,9 +84,7 @@ export const leadOf = (box, rtl) => (rtl ? box.x + box.w : box.x);
 // Where the layout would put the tiles if each one took one column: `expanded` is the boxes the layout gave them (in order, visible
 // tiles only), `gridW` the grid's width, `columns` and `spacing` its columns and gaps ({column, row}). Returns, per tile, the box of its
 // collapsed pose (`row`: the row it falls in; row 0 is the one that stays shown).
-// `control`: the last box is the expand control (statusBubbleExpand.js), a tile that is part of the collapsed row: it keeps the last
-// column of row 0 whatever the number of tiles, and the tiles before it fill the other columns of the row, the rest going to the hidden rows.
-export function collapsedPlan({expanded, gridW, columns, spacing, rtl = false, control = false}) {
+export function collapsedPlan({expanded, gridW, columns, spacing, rtl = false}) {
     if (expanded.length === 0)
         return [];
     const colW = (gridW - (columns - 1) * spacing.column) / columns;
@@ -94,12 +92,8 @@ export function collapsedPlan({expanded, gridW, columns, spacing, rtl = false, c
     const pitch = Math.max(...expanded.map(b => b.h)) + spacing.row;
     const cell = (col, row, h) => ({x: rtl ? gridW - (col + 1) * colW - col * spacing.column : col * (colW + spacing.column),
         y: top + row * pitch, w: colW, h, row});
-    const last = expanded.length - 1;
-    const shown = control ? columns - 1 : columns;   // tiles of row 0
     return expanded.map((box, i) => {
-        if (control && i === last)
-            return cell(columns - 1, 0, box.h);
-        const beyond = i - shown;
+        const beyond = i - columns;
         return beyond < 0 ? cell(i, 0, box.h) : cell(beyond % columns, 1 + Math.floor(beyond / columns), box.h);
     });
 }
@@ -122,3 +116,7 @@ export function iconShift({width, iconW, pad, effects, rtl = false}) {
 // The first `columns` tiles stay shown when collapsed: a tile is hidden (it fades with the effects, outside the clipped height) when
 // its row is not the first.
 export const hiddenWhenCollapsed = plan => plan.row > 0;
+
+// Where the expand control goes in the quick settings' system row: the index of the first button among the row's children (`flags`: per
+// child, whether it is a button of the row), which is the screenshot one; -1 when the row has none.
+export const rowSlot = flags => flags.indexOf(true);

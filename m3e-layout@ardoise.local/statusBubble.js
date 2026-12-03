@@ -235,7 +235,7 @@ export class StatusBubble {
     }
 
     // The notification list's bound: the card's content height less the quick settings at the height they have now, so that the list takes
-    // all the room the collapsed form frees (the control is a tile of the grid).
+    // all the room the collapsed form frees.
     _fit() {
         const {_menu: menu, _messages: messages} = this;
         if (!this._qs || !menu.isOpen)
