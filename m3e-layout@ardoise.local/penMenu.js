@@ -18,12 +18,17 @@ export class PenMenu {
         this._ring = null;
         this._tool = null;
         this._id = global.zorinTaskbar?.connect('pen-long-press', (_o, press) => this.open(press)) ?? 0;
+        // The stylus went back into its garage (pen-garage@ardoise.local): ChromeOS hides its palette then.
+        this._insertedId = global.zorinTaskbar?.connect('pen-garage-inserted', () => this._ring?.close()) ?? 0;
     }
 
     destroy() {
         if (this._id)
             global.zorinTaskbar?.disconnect(this._id);
         this._id = 0;
+        if (this._insertedId)
+            global.zorinTaskbar?.disconnect(this._insertedId);
+        this._insertedId = 0;
         this._ring?.close();
         this._tool?.close();
         this._ring = this._tool = null;
