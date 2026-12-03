@@ -113,6 +113,15 @@ export class QuickSettingsExpand {
         return this._grid.layout_manager.get_preferred_height(this._grid, this._grid.width > 0 ? this._grid.width : -1)[1];
     }
 
+    // Height the grid has now: the collapsed one, the expanded one, or between them while it slides or follows a finger. What the notification
+    // list has to share the card with (statusBubble.js): collapsed, the room the folded rows free goes to the list. Before the grid is
+    // measured (the bubble not opened yet) it is the natural height.
+    visibleHeight() {
+        if (this._collapsed === undefined)
+            return this.expandedHeight();
+        return heightAt({collapsed: this._collapsed, expanded: this._expanded, amount: this._amount});
+    }
+
     // The tiles and the rest of the grid's children, in the grid's coordinates, once it is laid out at its natural height.
     _items() {
         return this._grid.get_children().filter(c => c.visible).map(c => ({actor: c, y: c.y, bottom: c.y + c.height,
