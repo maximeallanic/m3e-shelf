@@ -32,10 +32,6 @@ msgid "%s notification"
 msgid_plural "%s notifications"
 msgstr[0] "알림 %s개"
 
-#: statusBubble.js
-msgid "Notifications, calendar and quick settings"
-msgstr "알림, 캘린더 및 빠른 설정"
-
 #: penTools.js
 msgid "Annotate"
 msgstr "메모하기"

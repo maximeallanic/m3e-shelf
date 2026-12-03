@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
 //
-// Notification indicators of the ChromeOS layout's status pill, to the left of the clock (NotificationCenterTray with its
+// Notification indicators of the ChromeOS layout's status area, to the left of the quick settings icons (NotificationCenterTray with its
 // NotificationIconsController and NotificationCounterView, ash/system/notification_center and ash/system/unified,
 // Chromium revision e33b88cc0c91):
 //   - up to two app icons for the notifications that are pinned (resident) or critical, then a round counter of the
@@ -11,8 +11,8 @@
 //   - an item appears by a scale-in and fades out (TrayItemView::PerformVisibilityAnimation: 400 ms in, 100 ms out), here
 //     on the layout's M3E springs (Spatial for the scale, Effects for the opacity);
 //   - the digits are the user's locale's (Intl.NumberFormat), the name states the count through ngettext;
-//   - the box is a child of the clock button, so it sits left of the clock in LTR and mirrors itself in RTL, and a click
-//     on it is a click on the clock: it opens the calendar menu, where the notification list is.
+//   - the box is the first child of the quick settings button's indicators, so it sits left of the status icons in LTR and
+//     mirrors itself in RTL, and a click on it is a click on that button: it opens the bubble, where the notification list is.
 // The Shell's own unread dot (right of the clock) would say the same thing twice: kept hidden while this runs. The Pixel layout's bar is not touched (this class only lives while the ChromeOS layout does).
 import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
@@ -34,12 +34,9 @@ export class NotificationStatus {
     constructor(t) {
         this._t = t;
         this._tag = localeTag(GLib.get_language_names()[0]);
-        // The box of the clock button (.clock-display-box): the clock may sit in a wrapper of m3e-motion's digit animation, so
-        // the box is found from the label up, and ours goes in front of the child that holds the label.
-        let clock = Main.panel.statusArea.dateMenu?._clockDisplay ?? null;
-        while (clock?.get_parent() && !clock.get_parent().has_style_class_name('clock-display-box'))
-            clock = clock.get_parent();
-        this._parent = clock?.get_parent() ?? null;
+        // The indicators box of the quick settings button (the notification list is in its bubble): ours goes in front of the
+        // status icons, left of them in LTR and mirrored in RTL.
+        this._parent = Main.panel.statusArea.quickSettings?._indicators ?? null;
         if (!this._parent)
             return;
         this._items = [];
@@ -49,7 +46,7 @@ export class NotificationStatus {
         this._icons = Array.from({length: MAX_ICONS}, () => this._item(new St.Icon({style_class: `${CLASS}-icon`})));
         this._counter = this._item(new St.Label({style_class: `${CLASS}-counter`, y_align: Clutter.ActorAlign.CENTER}));
         this._dnd = this._item(new St.Icon({style_class: `${CLASS}-icon`, icon_name: DND_ICON}));
-        this._parent.insert_child_below(this._box, clock);
+        this._parent.insert_child_at_index(this._box, 0);
         // The Shell's unread dot (and its pad, bound to its visibility) would say the same as the counter: kept hidden.
         this._dot = Main.panel.statusArea.dateMenu._indicator ?? null;
         this._dotId = this._dot?.connect('notify::visible', () => this._hideDot()) ?? 0;
@@ -180,7 +177,7 @@ export class NotificationStatus {
         this._refresh();
     }
 
-    // The box takes room (the clock box's spacing) only while an indicator is shown or still fading out.
+    // The box takes room (the indicators' spacing) only while an indicator is shown or still fading out.
     _refresh() {
         if (this._parent)
             this._box.visible = this._items.some(item => item.actor.visible);

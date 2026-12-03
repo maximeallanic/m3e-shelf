@@ -16,8 +16,8 @@ const ELEMENTS = [
     {element: 'centerBox', visible: false, position: 'stackedBR'},
     {element: 'rightBox', visible: true, position: 'stackedBR'},
     {element: 'systemMenu', visible: true, position: 'stackedBR'},
-    // Hidden: the quick settings button carries the clock's box and opens the one bubble (statusBubble.js).
-    {element: 'dateMenu', visible: false, position: 'stackedBR'},
+    // The clock is a button of its own (calendar menu), next to the quick settings button (user, 2026-12-03).
+    {element: 'dateMenu', visible: true, position: 'stackedBR'},
     {element: 'desktopButton', visible: false, position: 'stackedBR'},
 ];
 

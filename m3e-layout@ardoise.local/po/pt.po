@@ -35,10 +35,6 @@ msgid_plural "%s notifications"
 msgstr[0] "%s notificação"
 msgstr[1] "%s notificações"
 
-#: statusBubble.js
-msgid "Notifications, calendar and quick settings"
-msgstr "Notificações, calendário e definições rápidas"
-
 #: penTools.js
 msgid "Annotate"
 msgstr "Anotar"

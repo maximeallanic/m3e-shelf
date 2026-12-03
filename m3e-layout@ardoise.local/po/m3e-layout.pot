@@ -61,6 +61,3 @@ msgstr ""
 
 msgid "Magnifier"
 msgstr ""
-
-msgid "Notifications, calendar and quick settings"
-msgstr ""

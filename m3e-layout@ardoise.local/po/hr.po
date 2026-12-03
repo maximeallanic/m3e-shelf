@@ -38,10 +38,6 @@ msgstr[0] "%s obavijest"
 msgstr[1] "%s obavijesti"
 msgstr[2] "%s obavijesti"
 
-#: statusBubble.js
-msgid "Notifications, calendar and quick settings"
-msgstr "Obavijesti, kalendar i brze postavke"
-
 #: penTools.js
 msgid "Annotate"
 msgstr "Bilježi"
