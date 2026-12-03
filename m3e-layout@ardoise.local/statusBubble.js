@@ -234,7 +234,7 @@ export class StatusBubble {
         });
     }
 
-    // The notification list's bound: the card's content height less the quick settings at their expanded height (the control is a tile of the grid).
+    // The notification list's bound: the card's content height less the quick settings at their expanded height.
     _fit() {
         const {_menu: menu, _messages: messages} = this;
         if (!this._qs || !menu.isOpen)
