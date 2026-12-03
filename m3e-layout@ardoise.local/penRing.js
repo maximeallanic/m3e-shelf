@@ -16,15 +16,15 @@ import {ITEM_SIZE, labelPosition, nextIndex, ringLayout} from './penLogic.js';
 const STAGGER_MS = 24;   // between one item and the next on the way out; the ring opens like a fan, not at once
 
 export class PenRing {
-    // `tools`: [{id, icon, label}]; `at`: {x, y} press point; `monitor`: its rect; `onPick(id)`, `onClose()`; `title`: name of the menu;
+    // `tools`: [{id, icon, label}]; `at`: {x, y} press point; `monitor`: its rect; `axis`: see ringLayout; `onPick(id)`, `onClose()`; `title`: name of the menu;
     // `direction`: the session's text direction (the bench plays the other one).
-    constructor({tools, at, monitor, onPick, onClose, title, direction = Clutter.get_default_text_direction()}) {
+    constructor({tools, at, monitor, axis = null, onPick, onClose, title, direction = Clutter.get_default_text_direction()}) {
         this._tools = tools;
         this._onPick = onPick;
         this._onClose = onClose;
         this._closed = false;
         this._rtl = direction === Clutter.TextDirection.RTL;
-        this._layout = ringLayout({center: at, count: tools.length, bounds: monitor, rtl: this._rtl});
+        this._layout = ringLayout({center: at, count: tools.length, bounds: monitor, rtl: this._rtl, axis});
         this._monitor = monitor;
         const stage = global.stage;
         this.actor = new St.Widget({

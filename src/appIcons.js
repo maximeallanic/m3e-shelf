@@ -1999,7 +1999,7 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
     this.actor.connect('popup-menu', this._onKeyboardPopupMenu.bind(this))
     // M3E: a long press of the pen asks m3e-layout for its radial menu (penLongPress.js); mouse and touch long presses and
     // the right click open the context menu through the gestures of an application icon (contextMenuGestures.js).
-    this._pen = new PenLongPress(this.actor, () => dtpPanel.monitor?.index ?? 0)
+    this._pen = new PenLongPress(this.actor, () => dtpPanel.monitor?.index ?? 0, () => dtpPanel.geom.vertical)
     addContextMenuGestures(this.actor, () => this.popupMenu())
 
     this._menu = null
