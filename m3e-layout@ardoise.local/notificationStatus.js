@@ -22,6 +22,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
+import {centreInk} from './inkCentre.js';
 import {animer, animationsOn, SPRING} from './motion.js';
 import {MAX_ICONS, accessibleName, formatNumber, localeTag, plan} from './notificationLogic.js';
 
@@ -47,7 +48,9 @@ export class NotificationStatus {
         this._box = new St.BoxLayout({style_class: CLASS, y_align: Clutter.ActorAlign.CENTER, y_expand: true,
             accessible_role: Atk.Role.LABEL});
         this._icons = Array.from({length: MAX_ICONS}, () => this._item(new St.Icon({style_class: `${CLASS}-icon`})));
-        this._counter = this._item(new St.Label({style_class: `${CLASS}-counter`, y_align: Clutter.ActorAlign.CENTER}));
+        const counter = new St.Label({style_class: `${CLASS}-counter`, y_align: Clutter.ActorAlign.CENTER});
+        centreInk(counter);   // the digit's ink, not its line box, is what sits in the middle of the disc
+        this._counter = this._item(counter);
         this._dnd = this._item(new St.Icon({style_class: `${CLASS}-icon`, icon_name: DND_ICON}));
         this._parent.insert_child_below(this._box, clock);
         // The Shell's unread dot (and its pad, bound to its visibility) would say the same as the counter: kept hidden.
