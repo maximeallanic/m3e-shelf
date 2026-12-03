@@ -1511,6 +1511,15 @@ export const TaskbarAppIcon = GObject.registerClass(
         this._numberOverlayLabel.set_y_expand(false)
       }
 
+      // M3E: the digit's ink, not its line box, goes in the middle of the disc (the layout extension keeps it there as the text changes).
+      if (!this._numberOverlayInkCentred) {
+        const centre = getMotion()?.centreInk
+        if (centre) {
+          centre(this._numberOverlayLabel)
+          this._numberOverlayInkCentred = true
+        }
+      }
+
       if (shouldBeVisible && label.toString() !== this._numberOverlayLabel.get_text()) {
         this._numberOverlayLabel.set_text(label.toString())
         this._updateNumberOverlay()
