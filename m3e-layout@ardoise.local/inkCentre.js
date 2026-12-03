@@ -21,7 +21,8 @@ export function inkOffset(label) {
     const [ink] = text.get_layout().get_extents();
     if (ink.width <= 0 || ink.height <= 0)
         return 0;
-    const inkMiddle = text.get_allocation_box().y1 + (ink.y + ink.height / 2) / Pango.SCALE;
+    // The layout is laid out at the resolution the text is drawn at (physical pixels), the allocation is in logical pixels.
+    const inkMiddle = text.get_allocation_box().y1 + (ink.y + ink.height / 2) / Pango.SCALE / text.get_resource_scale();
     return label.get_allocation_box().get_height() / 2 - inkMiddle;
 }
 
