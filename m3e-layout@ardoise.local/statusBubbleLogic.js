@@ -123,5 +123,6 @@ export const rowSlot = flags => flags.indexOf(true);
 
 // --- The notification list folding away when the last notification is gone (statusBubbleList.js) -----------------------------------
 // The list shows nothing when it holds no notification (no placeholder: ChromeOS's tray has none either). It leaves by folding its
-// height from `natural` to 0 on the bubble's own motion; `amount` is 1 (whole) to 0 (gone). The height to request, -1 for "natural".
-export const foldHeight = ({natural, amount}) => (amount >= 1 ? -1 : Math.max(0, Math.round(natural * clamp01(amount))));
+// height from `natural` (the height it had on screen) to 0 on the bubble's own motion; `amount` is 1 (whole) to 0 (gone). The height to
+// request: always fixed, so that no frame of the fold lets the list take another height than the one it is folding from.
+export const foldHeight = ({natural, amount}) => Math.max(0, Math.round(natural * clamp01(amount)));

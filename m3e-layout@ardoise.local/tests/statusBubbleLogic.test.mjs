@@ -77,8 +77,8 @@ test('the list takes the room the collapsed form frees, and the card keeps its h
         assert.equal(at(amount) + heightAt({collapsed, expanded, amount}), available);
 });
 
-test('the list folds its height from natural to nothing, and is natural again when whole', () => {
-    assert.equal(foldHeight({natural: 60, amount: 1}), -1);
+test('the list folds its height from natural to nothing (never unfixed on the way)', () => {
+    assert.equal(foldHeight({natural: 60, amount: 1}), 60);
     assert.equal(foldHeight({natural: 60, amount: 0.5}), 30);
     assert.equal(foldHeight({natural: 60, amount: 0}), 0);
     assert.equal(foldHeight({natural: 60, amount: -0.2}), 0);
