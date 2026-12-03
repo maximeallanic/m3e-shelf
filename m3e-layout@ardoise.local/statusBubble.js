@@ -16,6 +16,8 @@
 //   - the height: the card is bounded by the work area (qsScroll.js sets its max-height; without it the work area less the gaps); the
 //     notification list takes what the quick settings leave (statusBubbleLogic.js), at the height they have now (collapsed: the room the
 //     folded rows free, growing and shrinking with them as they slide, the card keeping its height), and scrolls, so it shrinks first;
+//   - with no notification the list shows nothing (no placeholder) and takes no room; it folds away when the last one is dismissed
+//     (statusBubbleList.js);
 //   - the overview closes both bubbles, so that the buttons leave the selected state their open menu holds;
 //   - disabling puts every actor, signal, class and method back where the Shell had it (the clock's menu is whole again).
 // Do-not-disturb is the quick settings' tile (as ChromeOS's), the lock and power buttons stay in the quick settings' header, and the
@@ -29,6 +31,7 @@ import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {QuickSettingsExpand} from './statusBubbleExpand.js';
+import {ListPresence} from './statusBubbleList.js';
 import {contentLimit, listMax} from './statusBubbleLogic.js';
 
 export const BUBBLE_CLASS = 'm3e-status-bubble';         // on the card (the quick settings menu's box)
@@ -68,6 +71,8 @@ export class StatusBubble {
 
         // The quick settings open collapsed; the expand control and a drag expand them.
         this._expand = new QuickSettingsExpand(menu, () => this._queueFit());
+        // With no notification the list shows nothing and takes no room: the card is the quick settings alone.
+        this._presence = messages._messageView ? new ListPresence(messages, () => this._queueFit()) : null;
 
         // (the quick settings' own handler takes the selected state off its button when its menu closes)
         this._ids.push([menu, menu.connect('open-state-changed', () => this._queueFit())]);
@@ -105,6 +110,7 @@ export class StatusBubble {
         const {_menu: menu, _messages: messages, _dm: dm} = this;
         menu.close(false);
         dm.menu.close(false);
+        this._presence?.destroy();
         this._expand.destroy();
 
         const box = menu.box;

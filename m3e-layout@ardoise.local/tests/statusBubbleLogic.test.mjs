@@ -2,7 +2,7 @@
 // Pure rules of the status bubble's height: node --test m3e-layout@ardoise.local/tests
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {LIST_MIN, contentLimit, listMax} from '../statusBubbleLogic.js';
+import {LIST_MIN, contentLimit, foldHeight, listMax} from '../statusBubbleLogic.js';
 
 test('the list takes what the other cards leave', () => {
     assert.equal(listMax({available: 800, others: 560}), 240);
@@ -75,4 +75,12 @@ test('the list takes the room the collapsed form frees, and the card keeps its h
     assert.equal(at(1), 602);   // expanded: what the whole grid leaves
     for (const amount of [0, 0.25, 0.5, 0.75, 1])
         assert.equal(at(amount) + heightAt({collapsed, expanded, amount}), available);
+});
+
+test('the list folds its height from natural to nothing (never unfixed on the way)', () => {
+    assert.equal(foldHeight({natural: 60, amount: 1}), 60);
+    assert.equal(foldHeight({natural: 60, amount: 0.5}), 30);
+    assert.equal(foldHeight({natural: 60, amount: 0}), 0);
+    assert.equal(foldHeight({natural: 60, amount: -0.2}), 0);
+    assert.equal(foldHeight({natural: 60.4, amount: 0.25}), 15);
 });
