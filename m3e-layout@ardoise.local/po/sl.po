@@ -41,10 +41,6 @@ msgstr[1] "%s obvestilo"
 msgstr[2] "%s obvestili"
 msgstr[3] "%s obvestila"
 
-#: statusBubble.js
-msgid "Notifications, calendar and quick settings"
-msgstr "Obvestila, koledar in hitre nastavitve"
-
 #: penTools.js
 msgid "Annotate"
 msgstr "Označi"

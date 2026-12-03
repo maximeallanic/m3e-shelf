@@ -32,10 +32,6 @@ msgid "%s notification"
 msgid_plural "%s notifications"
 msgstr[0] "%s thông báo"
 
-#: statusBubble.js
-msgid "Notifications, calendar and quick settings"
-msgstr "Thông báo, lịch và cài đặt nhanh"
-
 #: penTools.js
 msgid "Annotate"
 msgstr "Chú thích"

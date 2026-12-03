@@ -67,3 +67,12 @@ test('a release settles on the nearer end, a fling on its direction', () => {
     assert.equal(settle({amount: 0.9, velocity: 800}), 0);
     assert.equal(settle({amount: 0.4, velocity: -100}), 0);
 });
+
+test('the list takes the room the collapsed form frees, and the card keeps its height while the quick settings slide', () => {
+    const available = 982, collapsed = 108, expanded = 380;
+    const at = amount => listMax({available, others: heightAt({collapsed, expanded, amount})});
+    assert.equal(at(0), 874);   // collapsed: the list fills the card
+    assert.equal(at(1), 602);   // expanded: what the whole grid leaves
+    for (const amount of [0, 0.25, 0.5, 0.75, 1])
+        assert.equal(at(amount) + heightAt({collapsed, expanded, amount}), available);
+});

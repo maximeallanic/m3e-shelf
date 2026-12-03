@@ -38,10 +38,6 @@ msgstr[0] "%s powiadomienie"
 msgstr[1] "%s powiadomienia"
 msgstr[2] "%s powiadomień"
 
-#: statusBubble.js
-msgid "Notifications, calendar and quick settings"
-msgstr "Powiadomienia, kalendarz i szybkie ustawienia"
-
 #: penTools.js
 msgid "Annotate"
 msgstr "Adnotuj"

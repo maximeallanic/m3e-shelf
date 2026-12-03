@@ -6,7 +6,9 @@
 //     or lens tool is not a stylus;
 //   - without a tool, the source device's type is PEN_DEVICE, ERASER_DEVICE or TABLET_DEVICE.
 // On a long press the button is released without a click (so the launcher does not open) and the shelf announces it on
-// global.zorinTaskbar ('pen-long-press', {x, y, monitor, source}); m3e-layout answers with the radial menu.
+// global.zorinTaskbar ('pen-long-press', {x, y, monitor, source, anchor, axis}); m3e-layout answers with the radial menu.
+// The ring is anchored on the button, not on the press point: `anchor` is the button's centre in stage coordinates and `axis` the
+// axis across the shelf ('y' for a shelf at the bottom or the top, 'x' for one at a side), so the ring stays centred on the button.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 
@@ -36,10 +38,12 @@ const timers = {
 };
 
 export class PenLongPress {
-    // `button`: the launcher's St.Button; `monitor()`: index of the monitor of its panel.
-    constructor(button, monitor) {
+    // `button`: the launcher's St.Button; `monitor()`: index of the monitor of its panel; `vertical()`: whether the shelf is
+    // along a side of the screen.
+    constructor(button, monitor, vertical = () => false) {
         this._button = button;
         this._monitor = monitor;
+        this._vertical = vertical;
         this._tracker = new LongPressTracker({timers, onLongPress: (x, y) => this._fire(x, y)});
         this._ids = [
             button.connect('button-release-event', () => this._tracker.release() ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE),
@@ -67,7 +71,10 @@ export class PenLongPress {
     _fire(x, y) {
         // Released without a click: the launcher stays closed, the release that follows is swallowed.
         this._button.fake_release();
-        global.zorinTaskbar?.emit('pen-long-press', {x, y, monitor: this._monitor(), source: this._button});
+        const [bx, by] = this._button.get_transformed_position();
+        const [bw, bh] = this._button.get_transformed_size();
+        global.zorinTaskbar?.emit('pen-long-press', {x, y, monitor: this._monitor(), source: this._button,
+            anchor: {x: bx + bw / 2, y: by + bh / 2}, axis: this._vertical() ? 'x' : 'y'});
     }
 
     destroy() {

@@ -18,12 +18,17 @@ export class PenMenu {
         this._ring = null;
         this._tool = null;
         this._id = global.zorinTaskbar?.connect('pen-long-press', (_o, press) => this.open(press)) ?? 0;
+        // The stylus went back into its garage (pen-garage@ardoise.local): ChromeOS hides its palette then.
+        this._insertedId = global.zorinTaskbar?.connect('pen-garage-inserted', () => this._ring?.close()) ?? 0;
     }
 
     destroy() {
         if (this._id)
             global.zorinTaskbar?.disconnect(this._id);
         this._id = 0;
+        if (this._insertedId)
+            global.zorinTaskbar?.disconnect(this._insertedId);
+        this._insertedId = 0;
         this._ring?.close();
         this._tool?.close();
         this._ring = this._tool = null;
@@ -33,16 +38,18 @@ export class PenMenu {
         return this._ring !== null;
     }
 
-    // `press`: {x, y, monitor}, the press point in stage coordinates and the index of the monitor of the shelf; `direction`
-    // (the bench's seam): the text direction to lay the ring out for, the session's by default.
-    open({x, y, monitor}, {direction} = {}) {
+    // `press`: {x, y, monitor, anchor, axis}, the press point in stage coordinates, the index of the monitor of the shelf, the
+    // point the ring is centred on (the launcher button's centre; the press point when the caller gives none) and the axis
+    // across the shelf the ring slides along when it must make room; `direction` (the bench's seam): the text direction to lay
+    // the ring out for, the session's by default.
+    open({x, y, monitor, anchor = null, axis = null}, {direction} = {}) {
         if (this._ring || this._tool)
             return;
         const m = Main.layoutManager.monitors[monitor] ?? Main.layoutManager.primaryMonitor;
         const preferred = this._settings.get_string('pen-notebook-app');
         const tools = toolList(this._, {notebookInstalled: findNotebook(preferred) !== null});
         this._ring = new PenRing({
-            tools, at: {x, y}, monitor: {x: m.x, y: m.y, width: m.width, height: m.height},
+            tools, at: anchor ?? {x, y}, axis, monitor: {x: m.x, y: m.y, width: m.width, height: m.height},
             title: this._('Pen tools'),
             onPick: id => this._run(id),
             onClose: () => (this._ring = null),

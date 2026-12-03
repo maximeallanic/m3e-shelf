@@ -14,8 +14,8 @@
 //   - the entry points: Super+N (toggle-message-tray) opens the notifications, which are in the quick settings' bubble now, so
 //     Main.panel.toggleCalendar acts on it (the notification code's closeCalendar too); Super+S is the quick settings' own;
 //   - the height: the card is bounded by the work area (qsScroll.js sets its max-height; without it the work area less the gaps); the
-//     notification list takes what the quick settings leave (statusBubbleLogic.js), at their expanded height so that it does not move
-//     while they slide, and scrolls, so it shrinks first;
+//     notification list takes what the quick settings leave (statusBubbleLogic.js), at the height they have now (collapsed: the room the
+//     folded rows free, growing and shrinking with them as they slide, the card keeping its height), and scrolls, so it shrinks first;
 //   - the overview closes both bubbles, so that the buttons leave the selected state their open menu holds;
 //   - disabling puts every actor, signal, class and method back where the Shell had it (the clock's menu is whole again).
 // Do-not-disturb is the quick settings' tile (as ChromeOS's), the lock and power buttons stay in the quick settings' header, and the
@@ -137,7 +137,8 @@ export class StatusBubble {
         });
     }
 
-    // The notification list's bound: the card's content height less the quick settings at their expanded height (the control is a tile of the grid).
+    // The notification list's bound: the card's content height less the quick settings at the height they have now, so that the list takes
+    // all the room the collapsed form frees.
     _fit() {
         const {_menu: menu, _messages: messages} = this;
         if (!this._qs || !menu.isOpen)
@@ -152,7 +153,7 @@ export class StatusBubble {
             available = contentLimit({workAreaHeight: area.height, gap: GAP, chrome}) -
                 (node.get_vertical_padding() + node.get_border_width(St.Side.TOP) + node.get_border_width(St.Side.BOTTOM));
         }
-        const others = this._expand.expandedHeight();
+        const others = this._expand.visibleHeight();
         const max = listMax({available, others});
         // St's max-height bounds the content box: the list's own padding, border and margins come on top of it.
         const listNode = messages.get_theme_node();

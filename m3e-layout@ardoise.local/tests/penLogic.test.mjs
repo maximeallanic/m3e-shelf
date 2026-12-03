@@ -36,6 +36,19 @@ test('at the shelf corner the ring becomes a fan inside the monitor, items apart
     }
 });
 
+test('a ring made room for across the shelf stays centred on the launcher button along the shelf', () => {
+    // A shelf along the bottom (axis y), a shelf at the left (axis x), the button at the corner or further along, both directions.
+    for (const rtl of [false, true])
+        for (const bx of [24, 28, 40, 700, 1386]) {
+            const l = ringLayout({center: {x: bx, y: 912}, count: 6, bounds: screen, rtl, axis: 'y'});
+            assert.equal(l.center.x, bx, `bottom shelf, button at x=${bx}`);
+            assert.ok(l.items.every(p => inside(p)) && apart(l.items), `bottom shelf, button at x=${bx}`);
+            const s = ringLayout({center: {x: 28, y: bx % 940}, count: 6, bounds: screen, rtl, axis: 'x'});
+            assert.equal(s.center.y, bx % 940, `left shelf, button at y=${bx % 940}`);
+            assert.ok(s.items.every(p => inside(p)) && apart(s.items));
+        }
+});
+
 test('a fan keeps the order from the left end to the right end in LTR, and the reverse in RTL', () => {
     const ltr = ringLayout({center: {x: 700, y: 930}, count: 6, bounds: screen});
     assert.ok(ltr.items[0].x < ltr.items[5].x);

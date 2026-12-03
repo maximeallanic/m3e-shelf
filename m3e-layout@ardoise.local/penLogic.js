@@ -5,8 +5,9 @@
 // The ring is an M3E original: round items of ITEM_SIZE on a circle of RING_RADIUS around the press point of the pen,
 // the first item at the top, the others clockwise (counter-clockwise in a right-to-left session: the order is mirrored).
 // Near an edge of the monitor the circle no longer fits: the items then spread over the widest arc that does fit (a fan),
-// and when even that is too narrow for the items not to touch, the ring slides toward the middle of the monitor until it is
-// wide enough. It never leaves the monitor: every item keeps EDGE from its edges.
+// and when even that is too narrow for the items not to touch, the ring slides away from the nearest edge (along the one axis,
+// so that it stays centred on the press point across that axis) until it is wide enough, and along the other axis only if that fails.
+// It never leaves the monitor: every item keeps EDGE from its edges.
 //
 // Numbers (contract/tokens/shelf.json, component.shelf.pen-menu-*; lint L12 checks them):
 export const RING_RADIUS = 96;   // pen-menu-radius
@@ -59,8 +60,9 @@ function widestArc(cx, cy, zone, radius) {
 }
 
 // Where the items stand. `center`: the press point; `bounds`: the monitor {x, y, width, height}. Returns
+// `axis` ('x' or 'y'): the axis the ring slides along first (the one across the shelf), the nearest edge's by default. Returns
 // {center, kind: 'ring'|'fan', items: [{x, y}]} with each item's centre in the monitor's coordinates, item i = tool i.
-export function ringLayout({center, count, bounds, rtl = false, radius = RING_RADIUS, item = ITEM_SIZE, edge = EDGE, gap = ITEM_GAP}) {
+export function ringLayout({center, count, bounds, rtl = false, axis = null, radius = RING_RADIUS, item = ITEM_SIZE, edge = EDGE, gap = ITEM_GAP}) {
     const half = item / 2;
     const zone = {x1: bounds.x + edge + half, y1: bounds.y + edge + half,
         x2: bounds.x + bounds.width - edge - half, y2: bounds.y + bounds.height - edge - half};
@@ -70,15 +72,24 @@ export function ringLayout({center, count, bounds, rtl = false, radius = RING_RA
     let cy = center.y;
     const toward = {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2};
     let arc = widestArc(cx, cy, zone, radius);
-    // Slide toward the middle of the monitor, a few px at a time, until the arc holds the items apart.
-    for (let n = 0; n < 400 && (!arc || (arc.span < 360 && arc.span < need)); n++) {
-        const dx = toward.x - cx;
-        const dy = toward.y - cy;
-        const len = Math.hypot(dx, dy) || 1;
-        const move = Math.min(4, len);
-        cx += dx / len * move;
-        cy += dy / len * move;
-        arc = widestArc(cx, cy, zone, radius);
+    const short = a => !a || (a.span < 360 && a.span < need);
+    // Slide, a few px at a time, until the arc holds the items apart. The press point is the launcher button's centre, which
+    // stands on the shelf's axis: the ring slides first along the axis that leaves the nearest edge, so that it stays centred on
+    // the button across the shelf; only when that is not enough does it also slide along the edge (the diagonal toward the middle).
+    const along = axis ?? [['x', cx - bounds.x], ['x', bounds.x + bounds.width - cx], ['y', cy - bounds.y], ['y', bounds.y + bounds.height - cy]]
+        .reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+    for (const slide of [along, null]) {
+        for (let n = 0; n < 400 && short(arc); n++) {
+            const dx = slide === 'y' ? 0 : toward.x - cx;
+            const dy = slide === 'x' ? 0 : toward.y - cy;
+            const len = Math.hypot(dx, dy);
+            if (len === 0)
+                break;
+            const move = Math.min(4, len);
+            cx += dx / len * move;
+            cy += dy / len * move;
+            arc = widestArc(cx, cy, zone, radius);
+        }
     }
     const angles = [];
     if (!arc || arc.span >= 360) {
