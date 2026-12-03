@@ -17,6 +17,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {CHROMEOS} from './presets.js';
 import {BannerPlacement} from './bannerPlacement.js';
 import {Hotseat} from './hotseat.js';
+import {centreInk} from './inkCentre.js';
 import {NotificationStatus} from './notificationStatus.js';
 import {PenMenu} from './penMenu.js';
 import {ShelfBackground} from './shelfBackground.js';
@@ -36,9 +37,10 @@ export const CHROMEOS_CLASS = 'm3e-layout-chromeos';
 
 export default class LayoutSwitch extends Extension {
     // The engine the taskbar fork draws its running indicator's movement with (src/m3eMotion.js reads it): the layout's own
-    // springs, so that nothing the shelf draws has a curve of its own.
+    // springs, so that nothing the shelf draws has a curve of its own. `centreInk` puts the ink of a label's text, not its line box,
+    // in the middle of the label (the count badge of an app icon, drawn by the taskbar fork, is a disc like the status pill's counter).
     get motion() {
-        return {animer, proprieteVirtuelle, retirerPropriete, animationsOn, SPRING};
+        return {animer, proprieteVirtuelle, retirerPropriete, animationsOn, SPRING, centreInk};
     }
 
     enable() {
