@@ -34,12 +34,20 @@ export class ListPresence {
         // would grow the list: it takes no room and is clipped, for good while the bubble lives.
         this._placeholder = list._placeholder ?? null;
         this._placeholder?.set({height: 0, clip_to_allocation: true});
+        // The height the list had with its notifications: the Shell hides its Clear row in the very emission that tells the list is
+        // empty, before any new layout, so the fold starts from what was on screen.
+        this._shownHeight = 0;
+        this._heightId = list.connect('notify::allocation', () => {
+            if (!this._view.empty && !this._folding)
+                this._shownHeight = list.height;
+        });
         this._id = this._view.connect('notify::empty', () => this._sync(true));
         this._sync(false);
     }
 
     destroy() {
         this._view.disconnect(this._id);
+        this._list.disconnect(this._heightId);
         this._settle();
         retirerPropriete(this._list, PROPERTY);
         this._reset();
@@ -72,9 +80,10 @@ export class ListPresence {
             this._onChange();
             return;
         }
-        this._natural = list.height;
+        this._natural = Math.max(this._shownHeight, list.height);
         this._folding = true;
         list.clip_to_allocation = true;
+        list.set_height(this._natural);
         animer(list, {[this._path]: 0}, {ressort: FOLD, seuil: SEUIL, fin: () => {
             if (!this._folding)
                 return;
