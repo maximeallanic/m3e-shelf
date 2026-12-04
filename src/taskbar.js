@@ -36,7 +36,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js'
 import { EventEmitter } from 'resource:///org/gnome/shell/misc/signals.js'
 
 import * as AppIcons from './appIcons.js'
-import { getLauncher } from './m3eLauncher.js'
+import { getLauncher, M3E_LAUNCHER_UUID } from './m3eLauncher.js'
 import * as PanelManager from './panelManager.js'
 import * as PanelSettings from './panelSettings.js'
 import * as Pos from './panelPositions.js'
@@ -336,6 +336,14 @@ export const Taskbar = class extends EventEmitter {
           }
         },
       ],
+      [
+        // The launcher extension can be enabled, disabled or restarted after the shelf: follow its current instance
+        Main.extensionManager,
+        'extension-state-changed',
+        (_manager, extension) => {
+          if (extension.uuid === M3E_LAUNCHER_UUID) this._syncM3eLauncher(getLauncher())
+        },
+      ],
       [Main.overview, 'item-drag-begin', this._onDragBegin.bind(this)],
       [Main.overview, 'item-drag-end', this._onDragEnd.bind(this)],
       [Main.overview, 'item-drag-cancelled', this._onDragCancelled.bind(this)],
@@ -400,6 +408,7 @@ export const Taskbar = class extends EventEmitter {
 
     this._onScrollSizeChange(adjustment)
     this._connectWorkspaceSignals()
+    this._syncM3eLauncher(getLauncher())
   }
 
   destroy() {
@@ -1355,7 +1364,6 @@ export const Taskbar = class extends EventEmitter {
     // button only mirrors the overview's state (_syncShowAppsButtonToggled) and the stock code below applies.
     let m3eLauncher = getLauncher()
     if (m3eLauncher && !Main.overview.visible) {
-      this._syncM3eLauncher(m3eLauncher)
       if (this.showAppsButton.checked && !m3eLauncher.isOpen)
         m3eLauncher.open({ source: this.showAppsButton })
       else if (!this.showAppsButton.checked && m3eLauncher.isOpen)
@@ -1421,15 +1429,25 @@ export const Taskbar = class extends EventEmitter {
     }
   }
 
-  // Keeps the button's pressed state and the launcher's anchor in line with the launcher (closed by Escape, Super...).
+  // Keeps the button's pressed state and the launcher's anchor in line with the launcher, however it is opened (button,
+  // Super, gesture, search) or closed (Escape, click outside, app launch). Registered at setup, not on the first click.
   _syncM3eLauncher(launcher) {
     if (this._m3eLauncher === launcher) return
+    const wasSynced = !!this._m3eLauncher
     this._unsyncM3eLauncher()
+    if (!launcher) {
+      // The launcher is gone (extension disabled): nothing is open any more
+      if (wasSynced && this.showAppsButton.checked) this.showAppsButton.checked = false
+      return
+    }
     this._m3eLauncher = launcher
     launcher.registerAnchor(this.showAppsButton)
     this._m3eLauncherId = launcher.connect('open-state-changed', (_l, open) => {
       if (this.showAppsButton.checked !== open) this.showAppsButton.checked = open
     })
+    // While the overview is shown the button mirrors the overview instead
+    if (!Main.overview.visible && this.showAppsButton.checked !== launcher.isOpen)
+      this.showAppsButton.checked = launcher.isOpen
   }
 
   _unsyncM3eLauncher() {
