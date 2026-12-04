@@ -2,10 +2,12 @@
 //
 // The hotseat's "home" state: ChromeOS's tablet shelf has no background of its own over the home screen (the overview,
 // or an empty desktop), only over an application. While the hotseat is on, the bar (Main.panel, which the shelf holds)
-// carries HOME_CLASS in that state; m3e-motion's background layer mirrors the bar's classes and the theme sheet
+// carries HOME_CLASS on an empty desktop; m3e-motion's background layer mirrors the bar's classes and the theme sheet
 // (15-shelf.css, `#m3e-panel-background.m3e-hotseat-home`) makes its tint, and the blur that reads it, transparent.
-// The overview already fades the layer with its progress (m3e-motion); this covers the empty desktop and does not
-// depend on it. No window title or app name is read: only whether a normal window is shown.
+// The overview is not part of this state: it takes the layer's background away with its own progress (m3e-motion,
+// panel-background.js fade), along the transition, reversibly under a finger. A class flipped when the overview starts
+// would fade the tint on a clock of its own (the layer's 250 ms transition) on top of that, and drop the shelf's shadow
+// at once (bench hotseat-swipe-overview). No window title or app name is read: only whether a normal window is shown.
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -17,11 +19,8 @@ export class HomeState {
     constructor() {
         this._on = false;
         this._workspace = null;
-        this._overviewOn = Main.overview.visible;   // Overview.visible stays true until the hide is over: 'hiding' ends it
         const wm = global.workspace_manager;
         this._ids = [
-            [Main.overview, Main.overview.connect('showing', () => this._overview(true))],
-            [Main.overview, Main.overview.connect('hiding', () => this._overview(false))],
             [wm, wm.connect('active-workspace-changed', () => this._watchWorkspace())],
         ];
         this._winIds = [];
@@ -39,11 +38,6 @@ export class HomeState {
     // Turns the state on or off with the hotseat.
     set(on) {
         this._on = on;
-        this._update();
-    }
-
-    _overview(on) {
-        this._overviewOn = on;
         this._update();
     }
 
@@ -69,7 +63,7 @@ export class HomeState {
     _update() {
         const windows = (this._workspace?.list_windows() ?? []).map(w => ({
             normal: w.get_window_type() === Meta.WindowType.NORMAL, minimized: w.minimized}));
-        const home = this._on && isHome({overviewVisible: this._overviewOn, windows});
+        const home = this._on && isHome({windows});
         if (home)
             Main.panel.add_style_class_name(HOME_CLASS);
         else
