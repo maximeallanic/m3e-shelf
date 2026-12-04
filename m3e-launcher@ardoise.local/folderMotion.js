@@ -69,12 +69,18 @@ export class FolderMotion {
         if (!modules)
             return base;
         const {geometry} = modules;
-        const places = geometry.previewItems(p.allCount, circle.width, p.rtl);
+        // The places are the closed folder's own preview icons as laid out (tiles.js rounds each icon's position and size to
+        // whole px): the travellers start and end exactly where the circle shows them, not at the fractional places of the
+        // geometry, so nothing jumps when the circle and the card swap (a fraction of a px, more at a fractional scale).
+        const places = p.circle.get_children().slice(0, geometry.MAX_PREVIEW).map(icon => {
+            const r = stageRect(icon);
+            return {x: r.x - circle.x, y: r.y - circle.y, size: r.width};
+        });
         const scale = places[0].size / p.icon;
         return {
             ...base, scale,
             largeFolder: p.allCount > geometry.MAX_PREVIEW,
-            travellers: p.items.slice(0, geometry.MAX_PREVIEW).map((tile, i) => {
+            travellers: p.items.slice(0, places.length).map((tile, i) => {
                 const icon = stageRect(tile.icon._iconBin);
                 const ix = icon.x - view.x + (icon.width - p.icon) / 2;
                 const iy = icon.y - view.y + (icon.height - p.icon) / 2;
