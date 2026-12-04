@@ -167,8 +167,9 @@ export const LauncherPanel = GObject.registerClass({
     _openFolder(entry, source) {
         if (this._folder)
             return;
-        // The open folder's tiles take a whole column of the grid (a tile and the space beside it), as they always have.
-        const metrics = {...this._metrics, tileWidth: this._metrics.tileWidth + (this._metrics.columnGap ?? 0), columnGap: 0, rowGap: 0};
+        // The open folder's tiles take a whole column of the grid (a tile and the space beside it) and keep the grid's
+        // row gap: the icons are as far apart in the folder as in the grid, on both axes.
+        const metrics = {...this._metrics, tileWidth: this._metrics.tileWidth + (this._metrics.columnGap ?? 0), columnGap: 0};
         const overlay = new FolderOverlay({host: this, entry, source, metrics,
             tiles: entry.apps.map(app => this._tile(app, metrics))});
         overlay.connect('rename', (_o, name) => this._model.renameFolder(entry.id, name));

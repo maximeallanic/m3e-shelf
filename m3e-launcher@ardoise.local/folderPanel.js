@@ -80,10 +80,15 @@ export const FolderOverlay = GObject.registerClass({
         const columns = columnsFor(this._tiles.length);
         const rowsAll = Math.ceil(this._tiles.length / columns);
         const [, areaHeight] = this._host.get_size();
-        const fit = Math.max(1, Math.floor((areaHeight - 2 * MARGIN - header - 2 * padding) / this._metrics.tileHeight));
+        // Rows keep the main grid's pitch: a tile's height and the rows' gap (the folder's tiles are widened by the
+        // columns' gap instead, panel.js _openFolder), so an icon is as far from its neighbours as in the grid.
+        const rowGap = this._metrics.rowGap ?? 0;
+        const rowsHeight = n => n * this._metrics.tileHeight + (n - 1) * rowGap;
+        const fit = Math.max(1, Math.floor((areaHeight - 2 * MARGIN - header - 2 * padding + rowGap) /
+            (this._metrics.tileHeight + rowGap)));
         const rows = Math.min(rowsAll, MAX_ROWS, fit);
         this._card = new St.Widget({style_class: 'm3e-launcher-folder-card', layout_manager: new Clutter.BinLayout(),
-            width: 2 * padding + columns * this._metrics.tileWidth, height: header + rows * this._metrics.tileHeight + 2 * padding,
+            width: 2 * padding + columns * this._metrics.tileWidth, height: header + rowsHeight(rows) + 2 * padding,
             opacity: 0});
         this._backdrop = new St.Widget({style_class: 'm3e-launcher-folder-backdrop', x_expand: true, y_expand: true});
         this._tint = new St.Widget({style_class: 'm3e-launcher-folder-tint', x_expand: true, y_expand: true, opacity: 0});
@@ -92,7 +97,7 @@ export const FolderOverlay = GObject.registerClass({
         this._header = new St.Bin({style_class: 'm3e-launcher-folder-header', x_expand: true, height: header});
         this._showName();
         content.add_child(this._header);
-        this._grid = buildGrid(this._tiles, columns);
+        this._grid = buildGrid(this._tiles, columns, {rowGap});
         this._view = new St.ScrollView({style_class: 'm3e-launcher-folder-scroll', overlay_scrollbars: true,
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: rowsAll > rows ? St.PolicyType.AUTOMATIC : St.PolicyType.NEVER,
