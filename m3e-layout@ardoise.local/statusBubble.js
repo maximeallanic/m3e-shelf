@@ -32,6 +32,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {QuickSettingsExpand} from './statusBubbleExpand.js';
 import {ListPresence} from './statusBubbleList.js';
+import {ListScrollbar} from './statusBubbleScrollbar.js';
 import {contentLimit, listMax} from './statusBubbleLogic.js';
 
 export const BUBBLE_CLASS = 'm3e-status-bubble';         // on the card (the quick settings menu's box)
@@ -74,6 +75,9 @@ export class StatusBubble {
         // With no notification the list shows nothing and takes no room: the card is the quick settings alone.
         this._presence = messages._messageView ? new ListPresence(messages, () => this._queueFit()) : null;
 
+        // The list's scroll bar is painted above its cards, which are as wide as the card's content.
+        this._scrollbar = new ListScrollbar(messages);
+
         // (the quick settings' own handler takes the selected state off its button when its menu closes)
         this._ids.push([menu, menu.connect('open-state-changed', () => this._queueFit())]);
         for (const actor of [messages, menu._grid, box])
@@ -111,6 +115,7 @@ export class StatusBubble {
         menu.close(false);
         dm.menu.close(false);
         this._presence?.destroy();
+        this._scrollbar.destroy();
         this._expand.destroy();
 
         const box = menu.box;
