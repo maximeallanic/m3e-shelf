@@ -22,6 +22,10 @@ export const SPRING = {
     // they leave on the fast pair; the drawing overlays fade.
     ringIn: {translation_x: 'DefaultSpatial', translation_y: 'DefaultSpatial', scale_x: 'DefaultSpatial', scale_y: 'DefaultSpatial', opacity: 'DefaultEffects'},
     ringOut: {translation_x: 'FastSpatial', translation_y: 'FastSpatial', scale_x: 'FastSpatial', scale_y: 'FastSpatial', opacity: 'FastEffects'},
+    // The window previews' peek (src/peekEffect.js): the scrim and the peeked window's ghost fade in on the default pair and out on the fast one; the
+    // window that goes as the next one comes (crossfade) fades on the in spring too.
+    peek: {opacity: 'DefaultEffects'},
+    peekOut: {opacity: 'FastEffects'},
     overlay: {opacity: 'DefaultEffects'},
     overlayOut: {opacity: 'FastEffects'},        // the banner moving over an open bubble (Chromium's kMoveDown is 120 ms)
 };

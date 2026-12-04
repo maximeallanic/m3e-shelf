@@ -28,6 +28,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js'
 import St from 'gi://St'
 
 import * as Taskbar from './taskbar.js'
+import { PeekEffect } from './peekEffect.js'
 import * as Utils from './utils.js'
 import { SETTINGS } from './extension.js'
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js'
@@ -48,7 +49,6 @@ const CLOSE_BUTTON_PADDING = 4
 const MIN_DIMENSION = 100
 const FOCUSED_CLASS = 'preview-focused'
 const FADE_SIZE = 36
-const PEEK_INDEX_PROP = '_dtpPeekInitialIndex'
 const WINDOW_WS_CHANGED = 'peekedWindowWorkspaceChanged'
 const MARGIN_SIZE = 4
 
@@ -64,8 +64,6 @@ const WINDOW_PREVIEW_FIXED_Y = true
 const WINDOW_PREVIEW_MAX_WIDTH = 300
 const WINDOW_PREVIEW_PADDING = 8
 const ENTER_PEEK_MODE_TIMEOUT = 500
-const SCRIM_CLASS = 'm3e-preview-scrim'
-const SCRIM_ON_CLASS = 'm3e-preview-scrim-on'
 
 let headerHeight = 0
 let alphaBg = 0
@@ -88,6 +86,7 @@ export const PreviewMenu = GObject.registerClass(
       this.currentAppIcon = null
       this._focusedPreview = null
       this._peekedWindow = null
+      this._peekEffect = new PeekEffect()
       this._displayWorkspaces = false
       this.allowCloseWindow = true
       this.peekInitialWorkspaceIndex = -1
@@ -182,7 +181,7 @@ export const PreviewMenu = GObject.registerClass(
       this._signalsHandler.destroy()
 
       this.close(true)
-      this._destroyScrim()
+      this._peekEffect.destroy()
 
       Main.layoutManager.untrackChrome(this.menu)
       Main.layoutManager.removeChrome(this)
@@ -758,12 +757,11 @@ export const PreviewMenu = GObject.registerClass(
       let windowWorkspace = isAppSpread
         ? currentWorkspace
         : window.get_workspace()
-      let focusWindow = () => this._focusMetaWindow(window)
+      let focusWindow = () => this._peekEffect.show(window)
 
-      this._restorePeekedWindowStack()
-
+      // The window peeked before goes as this one comes (peekEffect.js); on another workspace there is nothing to cross over.
       if (this._peekedWindow && windowWorkspace != currentWorkspace) {
-        this._undim(true)
+        this._peekEffect.hide(true)
       }
 
       this._peekedWindow = window
@@ -795,11 +793,9 @@ export const PreviewMenu = GObject.registerClass(
           !stayHere &&
           this.peekInitialWorkspaceIndex != Utils.getCurrentWorkspace().index()
 
-        let peeked = this._peekedWindow
-
         this._signalsHandler.removeWithLabel(WINDOW_WS_CHANGED)
-        // The peeked window stays raised while the scrim fades out, and goes back to its place once the scrim is gone.
-        this._undim(immediate, () => this._restorePeekedWindowStack(peeked))
+        // The window goes back to its place and the scrim fades out (peekEffect.js), at once when the workspace changed.
+        this._peekEffect.hide(immediate)
         this._peekedWindow = null
 
         if (!stayHere) {
@@ -828,136 +824,6 @@ export const PreviewMenu = GObject.registerClass(
         workspace.activate(global.display.get_current_time_roundtrip())
       } finally {
         Main.wm._shouldAnimate = shouldAnimate
-      }
-    }
-
-    // The peeked window is raised and the others stay as they are, visible, under a scrim that goes dark by the theme's
-    // component.shelf.preview-dim (15-shelf.css: .m3e-preview-scrim; the colour and its transition are the sheet's). The
-    // scrim lives in the window group, right under the peeked window, so it dims every other window of every monitor
-    // and nothing above the window group (the shelf, the bars).
-    _focusMetaWindow(window) {
-      let wa = window.get_compositor_private()
-
-      if (!wa) return
-
-      // A window left raised by a scrim still fading goes back to its place first.
-      if (this._onScrimGone) {
-        let restore = this._onScrimGone
-
-        this._onScrimGone = null
-        restore()
-      }
-
-      // The index among the windows, the scrim not counted (it is destroyed before the stack is restored).
-      window[PEEK_INDEX_PROP] = wa
-        .get_parent()
-        .get_children()
-        .filter((c) => c != this._scrim)
-        .indexOf(wa)
-      wa.get_parent().set_child_above_sibling(wa, null)
-
-      if (window.minimized) {
-        wa.show()
-      }
-
-      this._dimBelow(wa)
-    }
-
-    _dimBelow(windowActor) {
-      let parent = windowActor.get_parent()
-
-      if (this._scrimTimeoutId) {
-        GLib.source_remove(this._scrimTimeoutId)
-        this._scrimTimeoutId = 0
-      }
-
-      if (!this._scrim) {
-        this._scrim = new St.Widget({
-          style_class: SCRIM_CLASS,
-          reactive: false,
-          width: global.stage.width,
-          height: global.stage.height,
-        })
-        parent.add_child(this._scrim)
-        // The off state is styled before the class comes on, so that St has a colour to fade from.
-        this._scrim.get_theme_node()
-      } else if (this._scrim.get_parent() != parent) {
-        this._scrim.get_parent()?.remove_child(this._scrim)
-        parent.add_child(this._scrim)
-      }
-
-      parent.set_child_below_sibling(this._scrim, windowActor)
-      this._scrim.add_style_class_name(SCRIM_ON_CLASS)
-    }
-
-    _undim(immediate, onGone) {
-      let scrim = this._scrim
-
-      if (!scrim) {
-        if (onGone) onGone()
-        return
-      }
-
-      this._onScrimGone = onGone
-
-      if (this._scrimTimeoutId) {
-        GLib.source_remove(this._scrimTimeoutId)
-        this._scrimTimeoutId = 0
-      }
-
-      scrim.remove_style_class_name(SCRIM_ON_CLASS)
-
-      let duration = immediate ? 0 : scrim.get_theme_node().get_transition_duration()
-
-      if (!duration) {
-        this._destroyScrim()
-        return
-      }
-
-      this._scrimTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, duration, () => {
-        this._scrimTimeoutId = 0
-        this._destroyScrim()
-        return GLib.SOURCE_REMOVE
-      })
-    }
-
-    _destroyScrim() {
-      if (this._scrimTimeoutId) {
-        GLib.source_remove(this._scrimTimeoutId)
-        this._scrimTimeoutId = 0
-      }
-
-      this._scrim?.destroy()
-      this._scrim = null
-
-      let onGone = this._onScrimGone
-
-      this._onScrimGone = null
-      if (onGone) onGone()
-    }
-
-    _restorePeekedWindowStack(window = this._peekedWindow) {
-      let windowActor = window ? window.get_compositor_private() : null
-
-      if (windowActor) {
-        if (Object.hasOwn(window, PEEK_INDEX_PROP)) {
-          let parent = windowActor.get_parent()
-
-          if (parent) {
-            let savedIndex = window[PEEK_INDEX_PROP]
-            let maxIndex = parent.get_n_children() - 1
-            parent.set_child_at_index(
-              windowActor,
-              Math.min(savedIndex, maxIndex),
-            )
-          }
-
-          delete window[PEEK_INDEX_PROP]
-        }
-
-        if (window.minimized) {
-          windowActor.hide()
-        }
       }
     }
   },
