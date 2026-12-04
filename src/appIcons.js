@@ -644,6 +644,8 @@ export const TaskbarAppIcon = GObject.registerClass(
             this._menu,
             'open-state-changed',
             (menu, isPoppedUp) => {
+              // M3E: the button is in the shelf's active state (:checked, 15-shelf.css) while its menu is open
+              this.checked = isPoppedUp
               if (!isPoppedUp) this._onMenuPoppedDown()
               else this._previewMenu.close(true)
             },
