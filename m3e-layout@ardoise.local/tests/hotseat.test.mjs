@@ -60,11 +60,10 @@ test('the preset keys the size by monitor and snapshot/restore round-trips', () 
     assert.deepEqual(restoreEntries(null, preset), []);
 });
 
-test('the hotseat has no background over the overview or an empty desktop, only over a shown window', () => {
-    assert.equal(isHome({overviewVisible: true, windows: [{normal: true, minimized: false}]}), true);
-    assert.equal(isHome({overviewVisible: false, windows: []}), true);
-    assert.equal(isHome({overviewVisible: false, windows: [{normal: true, minimized: true}, {normal: false, minimized: false}]}), true);
-    assert.equal(isHome({overviewVisible: false, windows: [{normal: true, minimized: false}]}), false);
+test('the hotseat has no background over an empty desktop, only over a shown window (the overview takes it away by its progress)', () => {
+    assert.equal(isHome({windows: []}), true);
+    assert.equal(isHome({windows: [{normal: true, minimized: true}, {normal: false, minimized: false}]}), true);
+    assert.equal(isHome({windows: [{normal: true, minimized: false}]}), false);
 });
 
 test('an actor destroyed during the morph is forgotten, never put back', () => {

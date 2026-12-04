@@ -45,9 +45,10 @@ export function bandHeight(before, after, monitor) {
     return Math.ceil(Math.max(bottom - Math.min(before.y, after.y), 0));
 }
 
-// The home screen: the overview, or a desktop with no normal window shown on it (hotseatHome.js).
-export function isHome({overviewVisible, windows}) {
-    return overviewVisible || !windows.some(w => w.normal && !w.minimized);
+// The home screen's background state: a desktop with no normal window shown on it (hotseatHome.js). The overview is not in it: its
+// own progress takes the background away (m3e-motion), a class flipped at its first frame would fade on a clock of its own.
+export function isHome({windows}) {
+    return !windows.some(w => w.normal && !w.minimized);
 }
 
 // Remembers `value` for `actor` in `table` until the actor is destroyed. The taskbar rebuilds its items while the shelf

@@ -252,6 +252,9 @@ export const TaskbarAppIcon = GObject.registerClass(
 
       this._signalsHandler.add(
         [this, 'scroll-event', this._onMouseScroll.bind(this)],
+        // M3E: the theme gives the indicator another colour when the bar carries m3e-on-overview (once the overview has taken most of
+        // the shelf's background, m3e-motion): it moves to it on the springs instead of jumping at the crossing.
+        [this._dot, 'style-changed', this._onDotStyleChanged.bind(this)],
         [
           Main.overview,
           'window-drag-end',
@@ -1151,6 +1154,18 @@ export const TaskbarAppIcon = GObject.registerClass(
       }
     }
 
+    // M3E: the dot's style was recomputed (a class of an ancestor, the bar's m3e-on-overview, changed what the theme gives it): when the look it
+    // now gives differs from the one the last paint showed, and no motion is already on its way to it (the focus path starts its own), the
+    // indicator moves from the look it showed. The theme node is read here, once the style is recomputed, never before.
+    _onDotStyleChanged() {
+      const shown = this._drawnLook
+      if (!shown) return
+      const to = this._indicatorThemeLook()
+      const goal = this._indicatorMove ? this._indicatorMove.to : shown
+      if (goal.width == to.width && goal.color.every((v, i) => v == to.color[i])) return
+      this._moveIndicator(shown)
+    }
+
     // M3E: the focus moved to or from this icon: the indicator goes from `from` to the theme's look with the springs of the
     // layout extension (the length on the spatial one, the colour on the effects one: docs/17 "Durées Compose ou ressorts"),
     // at once without them (extension absent, animations off, icon not shown yet).
@@ -1211,7 +1226,9 @@ export const TaskbarAppIcon = GObject.registerClass(
       let isHorizontalDots =
         position == DOT_POSITION.TOP || position == DOT_POSITION.BOTTOM
       // M3E: the colour the indicator shows now (the theme's, or between two looks while the focus moves).
-      const [red, green, blue, alpha] = this._shownIndicatorLook().color
+      const look = this._shownIndicatorLook()
+      this._drawnLook = look
+      const [red, green, blue, alpha] = look.color
       let bodyColor = new Utils.ColorUtils.Color({ red, green, blue, alpha })
       let [areaWidth, areaHeight] = area.get_surface_size()
       let cr = area.get_context()
