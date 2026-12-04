@@ -126,3 +126,13 @@ export const rowSlot = flags => flags.indexOf(true);
 // height from `natural` (the height it had on screen) to 0 on the bubble's own motion; `amount` is 1 (whole) to 0 (gone). The height to
 // request: always fixed, so that no frame of the fold lets the list take another height than the one it is folding from.
 export const foldHeight = ({natural, amount}) => Math.max(0, Math.round(natural * clamp01(amount)));
+
+// --- The notification list's scroll bar (statusBubbleScrollbar.js) ----------------------------------------------------------------
+// St paints a scroll view's children in their order, and the Shell adds its content last: the overlay bar is painted under the cards.
+// The Shell's own list leaves the bar a gutter (a 12 px end margin on .message-view); the bubble's list is as wide as the card's content,
+// so its bar must be painted above the content instead. Given the children in paint order (back to front) and the bar: the bar when it
+// must be raised above the last child, or null when it is already painted last or is not among the children.
+export function barToRaise(children, bar) {
+    const at = children.indexOf(bar);
+    return at < 0 || at === children.length - 1 ? null : bar;
+}

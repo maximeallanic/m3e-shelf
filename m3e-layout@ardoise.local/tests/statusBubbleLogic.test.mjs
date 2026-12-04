@@ -2,7 +2,7 @@
 // Pure rules of the status bubble's height: node --test m3e-layout@ardoise.local/tests
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {LIST_MIN, contentLimit, foldHeight, listMax} from '../statusBubbleLogic.js';
+import {LIST_MIN, barToRaise, contentLimit, foldHeight, listMax} from '../statusBubbleLogic.js';
 
 test('the list takes what the other cards leave', () => {
     assert.equal(listMax({available: 800, others: 560}), 240);
@@ -83,4 +83,16 @@ test('the list folds its height from natural to nothing (never unfixed on the wa
     assert.equal(foldHeight({natural: 60, amount: 0}), 0);
     assert.equal(foldHeight({natural: 60, amount: -0.2}), 0);
     assert.equal(foldHeight({natural: 60.4, amount: 0.25}), 15);
+});
+
+test('the list\'s scroll bar is raised above the content the Shell adds after it', () => {
+    const hbar = {}, vbar = {}, view = {};
+    assert.equal(barToRaise([hbar, vbar, view], vbar), vbar);
+});
+
+test('a bar already painted last, or not in the view, is left alone', () => {
+    const vbar = {}, view = {};
+    assert.equal(barToRaise([view, vbar], vbar), null);
+    assert.equal(barToRaise([view], vbar), null);
+    assert.equal(barToRaise([], null), null);
 });
