@@ -29,3 +29,7 @@ msgstr "Nedávné aplikace"
 msgid "All apps"
 msgstr "Všechny aplikace"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Přetáhněte, nebo stiskněte Ctrl a šipku, pro přesunutí"

@@ -10,6 +10,7 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Launcher} from './launcher.js';
+import {stopHaptic} from './motion.js';
 
 export default class M3eLauncher extends Extension {
     enable() {
@@ -19,6 +20,7 @@ export default class M3eLauncher extends Extension {
     disable() {
         this._launcher?.destroy();
         this._launcher = null;
+        stopHaptic();
     }
 
     get launcher() {

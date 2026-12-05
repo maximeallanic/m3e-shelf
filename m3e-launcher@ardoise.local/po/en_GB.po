@@ -29,3 +29,7 @@ msgstr "Recent apps"
 msgid "All apps"
 msgstr "All apps"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Drag, or press Ctrl and an arrow key, to move"

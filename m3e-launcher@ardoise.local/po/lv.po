@@ -29,3 +29,7 @@ msgstr "Nesenās lietotnes"
 msgid "All apps"
 msgstr "Visas lietotnes"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Velciet vai nospiediet Ctrl un bultiņas taustiņu, lai pārvietotu"

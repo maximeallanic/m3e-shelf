@@ -29,3 +29,7 @@ msgstr "Ứng dụng gần đây"
 msgid "All apps"
 msgstr "Tất cả ứng dụng"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Kéo, hoặc nhấn Ctrl và phím mũi tên, để di chuyển"

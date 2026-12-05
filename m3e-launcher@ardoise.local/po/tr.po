@@ -29,3 +29,7 @@ msgstr "Son uygulamalar"
 msgid "All apps"
 msgstr "Tüm uygulamalar"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Taşımak için sürükleyin veya Ctrl ve bir ok tuşuna basın"

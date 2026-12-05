@@ -74,3 +74,28 @@ export function animate(actor, targets, {spring = 'Default', fin = null, reduced
     actor.ease({...targets, duration, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onComplete: fin ?? undefined});
     return null;
 }
+
+// The haptic client of m3e-motion (the haptic-bridge's D-Bus client; each emitting extension carries one copy, this one
+// borrows m3e-motion's like the folder modules above). Never blocking: without m3e-motion or the bridge nothing plays.
+let haptic = null;
+let hapticLoading = null;
+
+export function playHaptic(event) {
+    hapticLoading ??= (async () => {
+        const motion = Main.extensionManager.lookup(MOTION_UUID);
+        if (!motion?.dir)
+            return;
+        try {
+            haptic = new (await import(motion.dir.get_child('hapticClient.js').get_uri())).HapticClient();
+        } catch (e) {
+            console.warn(`m3e-launcher: haptic client not loaded (${e.message})`);
+        }
+    })();
+    hapticLoading.then(() => haptic?.play(event));
+}
+
+export function stopHaptic() {
+    haptic?.destroy();
+    haptic = null;
+    hapticLoading = null;
+}

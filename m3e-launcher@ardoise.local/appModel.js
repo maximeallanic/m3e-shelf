@@ -9,6 +9,8 @@ import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 import * as ParentalControlsManager from 'resource:///org/gnome/shell/misc/parentalControlsManager.js';
 
+import {LayoutStore} from './layoutStore.js';
+
 const FOLDER_SCHEMA = 'org.gnome.desktop.app-folders';
 const FOLDER_CHILD = 'org.gnome.desktop.app-folders.folder';
 
@@ -50,6 +52,12 @@ export class AppModel {
         return new Gio.Settings({schema_id: FOLDER_CHILD, path});
     }
 
+    // The settings the launcher arranges (drag and drop): see layoutStore.js.
+    get store() {
+        this._store ??= new LayoutStore(this._folderSettings, id => this._folder(id));
+        return this._store;
+    }
+
     // Renames a folder like the Shell's own dialog does (appDisplay.js AppFolderDialog._onNameEdited): the name is
     // stored as typed and no longer translated. Empty or unchanged names are refused by the caller.
     renameFolder(id, name) {
@@ -86,7 +94,9 @@ export class AppModel {
             apps.forEach(a => inFolder.add(a.get_id()));
             const translated = folder.get_boolean('translate');
             const name = folder.get_string('name');
-            entries.push({type: 'folder', id, name: translated ? Shell.util_get_translated_folder_name(name) ?? name : name, apps});
+            // `raw`: what layoutModel.js keeps of the folder to write it back (arrangement by drag and drop).
+            entries.push({type: 'folder', id, name: translated ? Shell.util_get_translated_folder_name(name) ?? name : name, apps,
+                raw: {categories, excluded: [...excluded], name, translate: translated}});
         }
         for (const info of infos) {
             const id = info.get_id();
