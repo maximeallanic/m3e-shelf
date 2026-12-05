@@ -123,7 +123,7 @@ launcher.connect('open-state-changed', (_l, open) => ...);
   folder, on a folder to fill it, drag one out of the open folder into the grid; Ctrl + arrow moves the selected tile. The data is
   the Shell's own (`app-picker-layout`, `org.gnome.desktop.app-folders`, written like appDisplay.js writes them), so the overview's
   grid and the launcher show the same arrangement. Pure logic in `layoutModel.js` and `dropTarget.js` (tests:
-  `node --test m3e-launcher@ardoise.local/tests/`); GSettings in `layoutStore.js`; the drag in `launcherDrag.js`.
+  `node --test m3e-launcher@ardoise.local/tests/test_layout_model.mjs m3e-launcher@ardoise.local/tests/test_drop_target.mjs`); GSettings in `layoutStore.js`; the drag in `launcherDrag.js`.
   New folders are named like the Shell names them (translated shared category, else the Shell's "Unnamed Folder").
 
 Theme: `integration/post-install-new/theme-material/shell/src-extensions/65-launcher.css` (new fragment, token based; the
