@@ -436,6 +436,14 @@ export const Panel = GObject.registerClass(
         this._waitResetGeomId = 0
       }
 
+      // M3E: from here on the panel's elements are taken out of the panel and destroyed one by one (the taskbar, the show
+      // apps icon with its wrapper, the stock indicators handed back to the stock panel). The panel is still in the stage
+      // while it happens, and any read of an allocation on the way (a restored indicator's style change measuring its text,
+      // Clutter allocates the panel first) runs vfunc_allocate, which would allocate every element its groups still list:
+      // a ShowAppsIcon already destroyed ("has been already disposed") and a taskbar no longer a child ("Spurious
+      // clutter_actor_allocate"). A panel being disabled places nothing.
+      this._elementGroups = []
+
       this.panel.remove_child(this.taskbar.actor)
 
       if (this.intellihide) {
