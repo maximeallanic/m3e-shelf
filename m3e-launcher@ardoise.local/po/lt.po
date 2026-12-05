@@ -29,3 +29,7 @@ msgstr "Naujausios programos"
 msgid "All apps"
 msgstr "Visos programos"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Vilkite arba paspauskite Ctrl ir rodyklių klavišą, kad perkeltumėte"

@@ -29,3 +29,7 @@ msgstr "Viimeisimmät sovellukset"
 msgid "All apps"
 msgstr "Kaikki sovellukset"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Siirrä vetämällä tai painamalla Ctrl ja nuolinäppäintä"

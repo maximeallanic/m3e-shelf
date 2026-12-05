@@ -29,3 +29,7 @@ msgstr "Aplicații recente"
 msgid "All apps"
 msgstr "Toate aplicațiile"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Trageți sau apăsați Ctrl și o tastă săgeată pentru a muta"

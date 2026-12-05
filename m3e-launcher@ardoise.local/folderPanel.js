@@ -14,7 +14,7 @@ import St from 'gi://St';
 
 import {FolderMotion, stageRect} from './folderMotion.js';
 import {folderModules} from './motion.js';
-import {buildGrid} from './tiles.js';
+import {buildGrid} from './grid.js';
 
 // Launcher3 dimens.xml, in dp (folder_content_padding_left_right, folder_footer_height_default), and the phone's icon.
 const PADDING_DP = 8;
@@ -65,6 +65,20 @@ export const FolderOverlay = GObject.registerClass({
         return this._tiles;
     }
 
+    // The folder's grid and card (launcherDrag.js: where a dragged app is over, and when it has left).
+    get grid() {
+        return this._grid;
+    }
+
+    get card() {
+        return this._card;
+    }
+
+    // The tiles after the apps were rearranged by hand.
+    setTiles(tiles) {
+        this._tiles = tiles;
+    }
+
     get scroll() {
         return this._view;
     }
@@ -97,7 +111,7 @@ export const FolderOverlay = GObject.registerClass({
         this._header = new St.Bin({style_class: 'm3e-launcher-folder-header', x_expand: true, height: header});
         this._showName();
         content.add_child(this._header);
-        this._grid = buildGrid(this._tiles, columns, {rowGap});
+        this._grid = buildGrid(this._tiles, columns, {rowGap, iconSize: this._metrics.size});
         this._view = new St.ScrollView({style_class: 'm3e-launcher-folder-scroll', overlay_scrollbars: true,
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: rowsAll > rows ? St.PolicyType.AUTOMATIC : St.PolicyType.NEVER,

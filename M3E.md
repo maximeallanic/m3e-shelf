@@ -119,6 +119,12 @@ launcher.connect('open-state-changed', (_l, open) => ...);
 * GSettings `org.gnome.shell.extensions.m3e-launcher`: `show-recent` (most used apps row), `super-key`.
 * Strings: gettext domain `m3e-launcher` (`m3e-launcher@ardoise.local/po`, `build-locale.sh`); the search hint is the
   Shell's own translation.
+* Arranging by hand (drag and drop; the tiles are the Shell's draggable `AppIcon`): reorder, drop an app on another to make a
+  folder, on a folder to fill it, drag one out of the open folder into the grid; Ctrl + arrow moves the selected tile. The data is
+  the Shell's own (`app-picker-layout`, `org.gnome.desktop.app-folders`, written like appDisplay.js writes them), so the overview's
+  grid and the launcher show the same arrangement. Pure logic in `layoutModel.js` and `dropTarget.js` (tests:
+  `node --test m3e-launcher@ardoise.local/tests/test_layout_model.mjs m3e-launcher@ardoise.local/tests/test_drop_target.mjs`); GSettings in `layoutStore.js`; the drag in `launcherDrag.js`.
+  New folders are named like the Shell names them (translated shared category, else the Shell's "Unnamed Folder").
 
 Theme: `integration/post-install-new/theme-material/shell/src-extensions/65-launcher.css` (new fragment, token based; the
 bench reads it from there). `integration/launcher-post-install.patch` (`patch -p1` from post-install) adds the fragment to

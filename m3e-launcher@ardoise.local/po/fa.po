@@ -29,3 +29,7 @@ msgstr "برنامه‌های اخیر"
 msgid "All apps"
 msgstr "همه برنامه‌ها"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "برای جابه‌جایی، بکشید یا Ctrl و یک کلید جهت‌دار را فشار دهید"

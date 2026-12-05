@@ -29,3 +29,7 @@ msgstr "แอปล่าสุด"
 msgid "All apps"
 msgstr "แอปทั้งหมด"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "ลาก หรือกด Ctrl และปุ่มลูกศร เพื่อย้าย"

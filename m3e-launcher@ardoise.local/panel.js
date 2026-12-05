@@ -12,7 +12,11 @@ import St from 'gi://St';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Search from 'resource:///org/gnome/shell/ui/search.js';
 
-import {LauncherAppIcon, FolderTile, buildGrid} from './tiles.js';
+import {LauncherAppIcon, FolderTile} from './tiles.js';
+import {buildGrid} from './grid.js';
+import {LauncherDrag} from './launcherDrag.js';
+import {describe, keyMove} from './arrangement.js';
+import {ensureVisible, verticalIndex} from './gridNav.js';
 import {FolderOverlay} from './folderPanel.js';
 import {SearchBridge} from './searchBridge.js';
 import {fullscreenColumns} from './geometry.js';
@@ -79,7 +83,34 @@ export const LauncherPanel = GObject.registerClass({
         this.add_child(this._stack);
         this._installKeys();
         this.connect('key-press-event', (_a, event) => this._onKeyPress(event));
-        this.connect('destroy', () => this._searchBridge.destroy());
+        this.connect('destroy', () => {
+            this._searchBridge.destroy();
+            this._drag.destroy();
+        });
+        // Arranging by drag and drop (launcherDrag.js): the panel is where a tile is dropped.
+        this._drag = new LauncherDrag(this, model.store);
+        this._delegate = this._drag;
+    }
+
+    // What the drag controller reads (launcherDrag.js, arrangement.js).
+    get scroll() {
+        return this._scroll;
+    }
+
+    get entries() {
+        return this._entries;
+    }
+
+    mainGrid() {
+        return this._mainGrid;
+    }
+
+    folderOverlay() {
+        return this._folder?.overlay ?? null;
+    }
+
+    folderGrid() {
+        return this._folder?.overlay.grid ?? null;
     }
 
     // The apps grid's actor (the scroll view's content) and its offset below its place while the bubble opens.
@@ -127,14 +158,18 @@ export const LauncherPanel = GObject.registerClass({
         this._showPage();
     }
 
-    _tile(app, metrics = this._metrics) {
-        const tile = new LauncherAppIcon(app, metrics);
+    // `draggable`: the tile of the grid or of an open folder (not the recent row's) can be arranged by hand.
+    _tile(app, metrics = this._metrics, draggable = false) {
+        const tile = new LauncherAppIcon(app, {...metrics, draggable: draggable && this._model.store.writable});
         tile.connect('launched', () => this.emit('launched'));
+        if (draggable && this._model.store.writable)
+            describe(tile);
         return tile;
     }
 
     _grid(items) {
-        return buildGrid(items, this._columns, {columnGap: this._metrics.columnGap ?? 0, rowGap: this._metrics.rowGap ?? 0});
+        return buildGrid(items, this._columns, {columnGap: this._metrics.columnGap ?? 0, rowGap: this._metrics.rowGap ?? 0,
+            iconSize: this._metrics.size});
     }
 
     // The main page: recent apps and the grid of apps and folders. A folder is not a page: it opens over it (folderPanel.js).
@@ -154,12 +189,16 @@ export const LauncherPanel = GObject.registerClass({
         }
         const tiles = this._entries.map(e => {
             if (e.type === 'app')
-                return this._tile(e.app);
-            const tile = new FolderTile(e, this._metrics);
+                return this._tile(e.app, this._metrics, true);
+            const tile = new FolderTile(e, {...this._metrics, draggable: this._model.store.writable});
             tile.connect('opened', () => this._openFolder(e, tile));
+            if (this._model.store.writable)
+                describe(tile);
             return tile;
         });
-        this._content.add_child(this._grid(tiles));
+        this._mainGrid = this._grid(tiles);
+        this._gridTiles = tiles;
+        this._content.add_child(this._mainGrid);
         this._tiles.push(...tiles);
         this._mainTiles = this._tiles;
     }
@@ -171,10 +210,11 @@ export const LauncherPanel = GObject.registerClass({
         // row gap: the icons are as far apart in the folder as in the grid, on both axes.
         const metrics = {...this._metrics, tileWidth: this._metrics.tileWidth + (this._metrics.columnGap ?? 0), columnGap: 0};
         const overlay = new FolderOverlay({host: this, entry, source, metrics,
-            tiles: entry.apps.map(app => this._tile(app, metrics))});
+            tiles: entry.apps.map(app => this._tile(app, metrics, true))});
         overlay.connect('rename', (_o, name) => this._model.renameFolder(entry.id, name));
         overlay.connect('edited', () => this.focusSearch());
         overlay.connect('closed', () => this._folderGone(overlay, entry, source));
+        overlay._delegate = this._drag;
         this._folder = {entry, overlay, source};
         this._tiles = overlay.tiles;
         this._index = -1;
@@ -208,9 +248,23 @@ export const LauncherPanel = GObject.registerClass({
         this._folder = null;
         this._clearSelection();
         this._tiles = this._mainTiles;
-        overlay.destroy();
+        // An app is being dragged out of the folder: its tile stays alive until the drag ends (releaseClosedFolder).
+        if (this._drag.active)
+            this._closedOverlay = overlay;
+        else
+            overlay.destroy();
+        // The folder was rearranged while it was open: its closed tile shows the new first apps.
+        const fresh = this._entries.find(e => e.id === entry.id);
+        if (fresh && fresh.apps.some((app, i) => app !== entry.apps[i]))
+            source.refresh(fresh);
         this._select(this._tiles.indexOf(source));
         this.focusSearch();
+    }
+
+    // The end of a drag: the closed folder the dragged tile came out of can go.
+    releaseClosedFolder() {
+        this._closedOverlay?.destroy();
+        this._closedOverlay = null;
     }
 
     get folderOpen() {
@@ -329,13 +383,15 @@ export const LauncherPanel = GObject.registerClass({
     _onFieldKey(symbol) {
         if (this._searching)
             return this._searchKeys(symbol);
+        if (keyMove(this, this._drag, symbol, Clutter.get_current_event()?.get_state() ?? 0))
+            return Clutter.EVENT_STOP;
         const tiles = this._tiles;
         const rtl = this._rtl();
         switch (symbol) {
-        case Clutter.KEY_Down: this._select(this._vertical(1)); break;
-        case Clutter.KEY_Up: this._select(this._vertical(-1)); break;
-        case Clutter.KEY_Page_Down: this._select(this._vertical(3) ?? tiles.length - 1); break;
-        case Clutter.KEY_Page_Up: this._select(this._vertical(-3) ?? 0); break;
+        case Clutter.KEY_Down: this._select(verticalIndex(this._tiles, this._index, 1)); break;
+        case Clutter.KEY_Up: this._select(verticalIndex(this._tiles, this._index, -1)); break;
+        case Clutter.KEY_Page_Down: this._select(verticalIndex(this._tiles, this._index, 3) ?? tiles.length - 1); break;
+        case Clutter.KEY_Page_Up: this._select(verticalIndex(this._tiles, this._index, -3) ?? 0); break;
         case Clutter.KEY_Left: this._select(this._index + (rtl ? 1 : -1)); break;
         case Clutter.KEY_Right: this._select(this._index + (rtl ? -1 : 1)); break;
         case Clutter.KEY_Tab: this._select(this._index + 1); break;
@@ -412,51 +468,8 @@ export const LauncherPanel = GObject.registerClass({
         return this._text.get_accessible();
     }
 
-    // Index of the tile `rows` rows above (negative) or below the selection, nearest to its column; the first
-    // selection of an arrow key lands on the first tile. null when there is no row that way.
-    _vertical(rows) {
-        if (this._index < 0)
-            return 0;
-        const from = this._tiles[this._index];
-        const centre = a => {
-            const [x, y] = a.get_transformed_position();
-            return [x + a.width / 2, y + a.height / 2];
-        };
-        const [fx, fy] = centre(from);
-        const rowH = from.height || 1;
-        const sign = Math.sign(rows);
-        const rowsOf = new Map();
-        this._tiles.forEach((t, i) => {
-            const [cx, cy] = centre(t);
-            const dy = Math.round((cy - fy) / rowH);
-            if (dy === 0 || Math.sign(dy) !== sign)
-                return;
-            const list = rowsOf.get(dy) ?? [];
-            list.push([Math.abs(cx - fx), i]);
-            rowsOf.set(dy, list);
-        });
-        const distances = [...rowsOf.keys()].sort((a, b) => Math.abs(a) - Math.abs(b));
-        if (distances.length === 0)
-            return null;
-        const row = distances[Math.min(Math.abs(rows), distances.length) - 1];
-        return rowsOf.get(row).sort((a, b) => a[0] - b[0])[0][1];
-    }
-
     // Focus on the field (open).
     focusSearch() {
         this._text.grab_key_focus();
     }
 });
-
-function ensureVisible(scroll, actor) {
-    const adj = scroll.vadjustment;
-    const box = actor.get_allocation_box();
-    let y = box.y1;
-    for (let p = actor.get_parent(); p && p !== scroll.get_child(); p = p.get_parent())
-        y += p.get_allocation_box().y1;
-    const top = y, bottom = y + (box.y2 - box.y1);
-    if (top < adj.value)
-        adj.value = top - 8;
-    else if (bottom > adj.value + adj.page_size)
-        adj.value = bottom - adj.page_size + 8;
-}

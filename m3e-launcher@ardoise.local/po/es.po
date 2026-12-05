@@ -29,3 +29,7 @@ msgstr "Aplicaciones recientes"
 msgid "All apps"
 msgstr "Todas las aplicaciones"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Arrastre, o pulse Ctrl y una tecla de flecha, para mover"

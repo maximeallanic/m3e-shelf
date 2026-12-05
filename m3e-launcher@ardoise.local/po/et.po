@@ -29,3 +29,7 @@ msgstr "Hiljutised rakendused"
 msgid "All apps"
 msgstr "Kõik rakendused"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Lohistage või vajutage Ctrl ja nooleklahvi, et teisaldada"

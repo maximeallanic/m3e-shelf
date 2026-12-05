@@ -29,3 +29,7 @@ msgstr "Legutóbbi alkalmazások"
 msgid "All apps"
 msgstr "Összes alkalmazás"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Húzással, vagy a Ctrl és egy nyílbillentyű lenyomásával mozgathatja"

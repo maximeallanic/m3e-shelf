@@ -29,3 +29,7 @@ msgstr "Nedavni programi"
 msgid "All apps"
 msgstr "Vsi programi"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Povlecite ali pritisnite Ctrl in smerno tipko za premik"

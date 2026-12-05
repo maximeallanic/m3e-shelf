@@ -29,3 +29,7 @@ msgstr "हाल के ऐप"
 msgid "All apps"
 msgstr "सभी ऐप"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "ले जाने के लिए खींचें, या Ctrl और एक तीर कुंजी दबाएँ"

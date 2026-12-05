@@ -29,3 +29,7 @@ msgstr "Πρόσφατες εφαρμογές"
 msgid "All apps"
 msgstr "Όλες οι εφαρμογές"
 
+
+#: arrangement.js
+msgid "Drag, or press Ctrl and an arrow key, to move"
+msgstr "Σύρετε, ή πατήστε Ctrl και ένα πλήκτρο βέλους, για μετακίνηση"
