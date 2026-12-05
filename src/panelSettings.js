@@ -18,6 +18,7 @@
 import Gio from 'gi://Gio'
 
 import * as Pos from './panelPositions.js'
+import { monitorEntry } from './monitorEntry.js'
 
 const displayConfigWrapper = Gio.DBusProxy.makeProxyWrapper(
   `<node>
@@ -87,17 +88,19 @@ export function setSettingsJson(settings, setting, value) {
 // Previously, the monitor index was used as an id to persist per monitor
 // settings. Since these indexes are unreliable AF, switch to use the monitor
 // serial as its id while keeping it backward compatible.
-function getMonitorSetting(settings, settingName, monitorIndex, fallback) {
+function getMonitorSetting(settings, settingName, monitorIndex, fallback, syncKey = null) {
   let monitorId = monitorIndexToId[monitorIndex]
+  let sync = syncKey ? settings.get_boolean(syncKey) : false
 
   settings = getSettingsJson(settings, settingName)
 
-  return (
-    settings[monitorId] ||
-    settings[monitorIndex] ||
-    settings[availableMonitors[monitorIndex]?.id] ||
-    fallback
-  )
+  return monitorEntry(settings, {
+    id: monitorId,
+    index: monitorIndex,
+    availableId: availableMonitors[monitorIndex]?.id,
+    sync,
+    fallback,
+  })
 }
 
 function setMonitorSetting(settings, settingName, monitorIndex, value) {
@@ -197,6 +200,7 @@ export function getPanelElementPositions(settings, monitorIndex) {
     'panel-element-positions',
     monitorIndex,
     Pos.defaults,
+    'panel-element-positions-monitors-sync',
   )
 }
 
