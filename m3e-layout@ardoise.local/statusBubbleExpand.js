@@ -71,7 +71,9 @@ export class QuickSettingsExpand {
         // (« Quick Settings »: every language the Shell speaks); a toggle whose state says whether the quick settings are expanded (it is
         // `checked` with the target, so a press answers at once; the theme gives `:checked` no look of its own on these buttons).
         const name = GLib.dgettext('gnome-shell', 'Quick Settings');
-        this._icon = new St.Icon({icon_name: 'pan-down-symbolic'});
+        // The chevron shows where the panel goes: the panel sits on the shelf and grows upward, so collapsed it points up (expand) and
+        // the half turn of _apply makes it point down (fold). pan-down was the way of a panel that hangs from the top bar.
+        this._icon = new St.Icon({icon_name: 'pan-up-symbolic'});
         this._icon.set_pivot_point(0.5, 0.5);
         this._control = new St.Button({style_class: `${ROW_BUTTON_CLASS} ${CONTROL_CLASS}`, child: this._icon, can_focus: true,
             accessible_name: name, accessible_role: Atk.Role.TOGGLE_BUTTON});
