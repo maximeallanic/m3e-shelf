@@ -35,8 +35,17 @@ export function centreInk(label) {
         const grid = text.get_resource_scale() || 1;
         text.translation_y = Math.round(inkOffset(label) * grid) / grid;
     };
-    text.connect('notify::text', apply);
-    text.connect('notify::allocation', apply);
-    label.connect('style-changed', apply);
-    label.connect('notify::mapped', apply);
+    const ids = [
+        [text, text.connect('notify::text', apply)],
+        [text, text.connect('notify::allocation', apply)],
+        [label, label.connect('style-changed', apply)],
+        [label, label.connect('notify::mapped', apply)],
+    ];
+    // A destroyed container unmaps the label after it has taken its text away: nothing is left to centre then, and the
+    // handlers (`apply` reads the text actor) must not run any more.
+    const destroyId = label.connect('destroy', () => {
+        for (const [obj, id] of ids)
+            obj.disconnect(id);
+        label.disconnect(destroyId);
+    });
 }
