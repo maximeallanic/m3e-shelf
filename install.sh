@@ -15,8 +15,8 @@
 set -euo pipefail
 
 # Release this script installs when run through a pipe. Written by scripts/release.sh pin, never by hand.
-RELEASE_VERSION=""
-RELEASE_SHA256=""
+RELEASE_VERSION="0.1.0"
+RELEASE_SHA256="60d727b8a3a535790b7e9b171dfcefd955f3e0e74427f427ac1ac187f078b72b"
 
 UUIDS=(zorin-taskbar@zorinos.com m3e-layout@ardoise.local m3e-launcher@ardoise.local)
 die() { echo "error: $*" >&2; exit 1; }
