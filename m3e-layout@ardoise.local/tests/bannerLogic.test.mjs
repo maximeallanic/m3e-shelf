@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {POPUP_GAP, bubbleLift, osdObstacle, osdRise, slideFrom} from '../bannerLogic.js';
-import {coversShelf, touchedEdges} from '../maximizedLogic.js';
+import {coversShelf, isSnapped, touchedEdges} from '../maximizedLogic.js';
 
 test('Chromium keeps 8 between popups and a bubble (kMarginBetweenPopups on ChromeOS)', () => {
     assert.equal(POPUP_GAP, 8);
@@ -40,8 +40,8 @@ test('the slide comes from the anchored edge: right in LTR, left in RTL', () => 
     assert.equal(slideFrom({width: 360, rtl: true}), -360);
 });
 
-const win = over => ({normal: true, primary: true, showing: true, minimized: false, fullscreen: false,
-    maximizedH: false, maximizedV: false, ...over});
+const win = over => ({normal: true, onShelfMonitor: true, showing: true, minimized: false, fullscreen: false,
+    maximizedH: false, maximizedV: false, snapped: false, ...over});
 
 test('the shelf is square only under a maximized or fullscreen window on the primary monitor', () => {
     assert.equal(coversShelf([]), false);
@@ -50,7 +50,7 @@ test('the shelf is square only under a maximized or fullscreen window on the pri
     assert.equal(coversShelf([win({maximizedH: true, maximizedV: true})]), true);
     assert.equal(coversShelf([win({fullscreen: true})]), true);
     assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, minimized: true})]), false);
-    assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, primary: false})]), false);
+    assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, onShelfMonitor: false})]), false);
     assert.equal(coversShelf([win({maximizedH: true, maximizedV: true, normal: false})]), false);
 });
 
@@ -81,4 +81,23 @@ test('the OSD rises over the shelf by the same rule as a banner; nothing under i
     assert.equal(osdRise({restBottom: 1074, shelfTop: 1024, gap: 6}), 56);
     assert.equal(osdRise({restBottom: 1026, shelfTop: 1032, gap: 6}), 0);
     assert.equal(osdRise({restBottom: 1074, shelfTop: null, gap: 6}), 0);
+});
+
+test('a snapped window covers the shelf as a maximized one does (ChromeOS clamshell), a minimized or other-monitor one does not', () => {
+    assert.equal(coversShelf([win({snapped: true})]), true);
+    assert.equal(coversShelf([win({snapped: true, minimized: true})]), false);
+    assert.equal(coversShelf([win({snapped: true, onShelfMonitor: false})]), false);
+    assert.equal(coversShelf([win({snapped: true, showing: false})]), false);
+    assert.equal(coversShelf([win({}), win({fullscreen: true, minimized: true}), win({maximizedH: true, maximizedV: true})]), true);
+});
+
+test('a window is snapped when it spans the work area\'s height and is flush with one side only', () => {
+    const area = {x: 0, y: 0, width: 1410, height: 890};
+    assert.equal(isSnapped({x: 0, y: 0, width: 705, height: 890}, area), true);
+    assert.equal(isSnapped({x: 705, y: 0, width: 705, height: 890}, area), true);
+    assert.equal(isSnapped({x: 0, y: 0, width: 1410, height: 890}, area), false);   // the whole area: maximized, not snapped
+    assert.equal(isSnapped({x: 0, y: 0, width: 705, height: 440}, area), false);    // a quarter
+    assert.equal(isSnapped({x: 300, y: 0, width: 600, height: 890}, area), false);  // full height but floating between the sides
+    assert.equal(isSnapped({x: 0, y: 40, width: 705, height: 700}, area), false);
+    assert.equal(isSnapped({x: 1, y: 1, width: 704, height: 889}, area), true);     // frame rounding
 });

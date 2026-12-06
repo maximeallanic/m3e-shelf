@@ -6,13 +6,15 @@
 // the bar's classes and the theme sheet (15-shelf.css) draws the corners from them. The taskbar's own container
 // (.zorintaskbarPanel) paints a translucent background of its own under the bar: it carries the class too, or its square
 // corners would show behind the rounded ones. No window title or app name is read:
-// only geometry flags of the windows of the active workspace on the primary monitor.
+// only geometry flags of the windows of the active workspace on the shelf's monitor (the primary).
+// The background is also opaque in that state (15-shelf.css): translucent (blurred) only while no window covers the shelf; ChromeOS
+// paints it opaque under a maximized, fullscreen or snapped window.
 // Edges: a corner of the shelf is round only when neither of its sides lies on a screen edge, so the bar also carries
 // EDGE_CLASSES for the left and right monitor edges its box reaches (a full-width shelf: both, square everywhere).
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {coversShelf, touchedEdges} from './maximizedLogic.js';
+import {coversShelf, isSnapped, touchedEdges} from './maximizedLogic.js';
 
 export const MAXIMIZED_CLASS = 'm3e-shelf-maximized';
 export const EDGE_CLASSES = {left: 'm3e-shelf-edge-left', right: 'm3e-shelf-edge-right'};   // the shelf's box reaches that screen edge
@@ -96,7 +98,7 @@ export class ShelfBackground {
         if (this._windowIds.has(window))
             return;
         this._windowIds.set(window, ['notify::maximized-horizontally', 'notify::maximized-vertically',
-            'notify::fullscreen', 'notify::minimized', 'notify::monitor'].map(s => window.connect(s, () => this._update())));
+            'notify::fullscreen', 'notify::minimized', 'notify::monitor', 'size-changed', 'position-changed'].map(s => window.connect(s, () => this._update())));
     }
 
     _unwatch() {
@@ -110,16 +112,23 @@ export class ShelfBackground {
         this._workspace = null;
     }
 
+    _snapped(window) {
+        const frame = window.get_frame_rect();
+        const area = window.get_work_area_current_monitor();
+        return isSnapped(frame, area);
+    }
+
     _update() {
-        const primary = Main.layoutManager.primaryIndex;
+        const shelfMonitor = Main.layoutManager.primaryIndex;   // the shelf is on the primary monitor only (multi-monitors is off, presets.js)
         const windows = (this._workspace?.list_windows() ?? []).map(w => ({
             normal: w.get_window_type() === Meta.WindowType.NORMAL,
-            primary: w.get_monitor() === primary,
+            onShelfMonitor: w.get_monitor() === shelfMonitor,
             showing: w.showing_on_its_workspace(),
             minimized: w.minimized,
             fullscreen: w.is_fullscreen(),
             maximizedH: w.maximized_horizontally,
             maximizedV: w.maximized_vertically,
+            snapped: this._snapped(w),
         }));
         this._set(coversShelf(windows));
         this._edges();
