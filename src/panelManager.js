@@ -75,6 +75,7 @@ export const PanelManager = class {
     this.allPanels = []
     this.dtpPrimaryMonitor = Main.layoutManager.primaryMonitor // The real primary monitor should always have the main panel
     this.proximityManager = new Proximity.ProximityManager()
+    this.gsTopPanelHeight = Main.layoutManager.panelBox.height
 
     Main.layoutManager.findIndexForActor = (actor) =>
       '_dtpIndex' in actor
@@ -1045,9 +1046,11 @@ function newUpdateHotCorners() {
       corner.setBarrierSize = (size) =>
         Object.getPrototypeOf(corner).setBarrierSize.call(
           corner,
-          Math.min(size, Panel.GS_PANEL_SIZE),
+          Math.min(size, panel.geom.gsTopPanelHeight),
         )
-      corner.setBarrierSize(panel ? panel.geom.innerSize : Panel.GS_PANEL_SIZE)
+      corner.setBarrierSize(
+        panel ? panel.geom.innerSize : panel.geom.gsTopPanelHeight,
+      )
       this.hotCorners.push(corner)
     } else {
       this.hotCorners.push(null)
@@ -1163,7 +1166,7 @@ function _newLookingGlassResize() {
           ? Main.layoutManager.panelBox.height
           : 0) +
         8
-      : Panel.GS_PANEL_SIZE
+      : primaryMonitorPanel.geom.gsTopPanelHeight
 
   this._oldResize()
 
