@@ -79,6 +79,12 @@ export const LauncherAppIcon = GObject.registerClass({
             this.app.activate_full(-1, time);
     }
 
+    // Overrides AppIcon._updateRunningStyle, which shows the running dot under a running app (a white dot, the stock sheet's).
+    // The Pixel's drawer and ChromeOS's launcher draw no running indicator: that lives on the shelf only.
+    _updateRunningStyle() {
+        this._dot.hide();
+    }
+
     // The stock actor is sized by the overview's dash, which the ChromeOS layout may not have.
     getDragActor() {
         return lift(this.app.create_icon_texture(this._iconSize));
