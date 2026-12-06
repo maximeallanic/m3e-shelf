@@ -52,3 +52,9 @@ The colours and shapes of the shelf, of the launcher and of the status bubble ar
 `scripts/build.sh VERSION` builds `dist/`: one folder per extension (schemas and locale compiled), one zip each
 (`gnome-extensions install`), and `m3e-shelf-VERSION.tar.gz` (what the one-line install downloads).
 `scripts/release.sh` checks, builds from a tag, and pins the tarball's SHA-256 in `install.sh`.
+
+## Syncing with the M3E desktop
+
+This repository is published from the maintainer's private tree. `m3e-layout@ardoise.local/m3e/` and the extension
+sources are copied over from it; nothing else here should be edited in a way that cannot be merged back. Upstream
+(`ZorinOS/zorin-taskbar`) is merged with `git fetch https://github.com/ZorinOS/zorin-taskbar.git --tags && git merge <tag>`.
