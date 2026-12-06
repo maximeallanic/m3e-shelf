@@ -27,6 +27,8 @@ export const LEFT_BOX = 'leftBox'
 export const CENTER_BOX = 'centerBox'
 export const RIGHT_BOX = 'rightBox'
 export const DESKTOP_BTN = 'desktopButton'
+// M3E: not a setting. The box right after the date menu that holds the status buttons asking to follow the clock (panel.js).
+export const STATUS_TAIL = 'statusTail'
 
 export const STACKED_TL = 'stackedTL'
 export const STACKED_BR = 'stackedBR'

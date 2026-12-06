@@ -75,6 +75,14 @@ export const panelBoxes = ['_leftBox', '_centerBox', '_rightBox']
 
 // M3E: style classes of the two halves of the status area pill (shelf sheet of the theme).
 const STATUS_HOOKS = { start: 'm3e-shelf-status-start', dateMenu: 'm3e-shelf-status-end' }
+// M3E: the other buttons of the status area (an extension's, an application's tray icon) share one style, `solo`; one that
+// asks for `trailing` (a class it puts on its button before it is added: google-hub's Gemini) sits right after the clock,
+// in the box the layout allocates after the date menu, and takes `tail` (the group's last button) while the clock takes
+// `middle`. Placed by reference to the clock, never by index: whatever the order the extensions are enabled in.
+const STATUS_SOLO = 'm3e-shelf-status-solo'
+const STATUS_TRAILING = 'm3e-shelf-status-trailing'
+const STATUS_TAIL = 'm3e-shelf-status-tail'
+const STATUS_MIDDLE = 'm3e-shelf-status-middle'
 
 //timeout names
 const T4 = 'showDesktopTimeout'
@@ -310,6 +318,8 @@ export const Panel = GObject.registerClass(
 
       this._setShowDesktopButton(true)
 
+      this._statusTail = new St.BoxLayout({ name: 'm3eShelfStatusTail' })
+      this.panel.add_child(this._statusTail)
       this._setAllocationMap()
 
       this.panel.add_style_class_name(
@@ -382,12 +392,15 @@ export const Panel = GObject.registerClass(
           'child-added',
           () => this._onBoxActorAdded(this._rightBox),
         ],
+        [this._rightBox, 'child-added', () => this._syncStatusButtons()],
+        [this._statusTail, ['child-added', 'child-removed'], () => this._syncStatusButtons()],
         [Main.layoutManager, 'startup-complete', () => this._resetGeometry()],
       )
 
       this._bindSettingsChanges()
 
       this.panelStyle.enable(this)
+      this._syncStatusButtons()
 
       if (this.geom.vertical) {
         this._signalsHandler.add([
@@ -444,6 +457,7 @@ export const Panel = GObject.registerClass(
       // clutter_actor_allocate"). A panel being disabled places nothing.
       this._elementGroups = []
 
+      this._releaseStatusTail()
       this.panel.remove_child(this.taskbar.actor)
 
       if (this.intellihide) {
@@ -626,6 +640,16 @@ export const Panel = GObject.registerClass(
       // This makes the allocation engine lay out elements in the mirrored
       // order without any coordinate post-processing, visually matching the
       // RTL handling of GNOME Shell's panel.
+      // M3E: the tail of the status area follows the date menu wherever the user put it (the order is mirrored below for RTL).
+      const dateAt = panelPositions.findIndex((p) => p.element === Pos.DATE_MENU)
+      if (dateAt >= 0 && !this.isStandalone) {
+        panelPositions = [
+          ...panelPositions.slice(0, dateAt + 1),
+          { ...panelPositions[dateAt], element: Pos.STATUS_TAIL },
+          ...panelPositions.slice(dateAt + 1),
+        ]
+      }
+
       let isHorizontalRtl = !this.geom.vertical &&
         Clutter.get_default_text_direction() === Clutter.TextDirection.RTL
 
@@ -644,7 +668,7 @@ export const Panel = GObject.registerClass(
       panelPositions.forEach((pos) => {
         let allocationMap = this.allocationMap[pos.element]
 
-        if (allocationMap.actor) {
+        if (allocationMap?.actor) {
           allocationMap.actor.visible = pos.visible
 
           if (!pos.visible) return
@@ -1006,6 +1030,7 @@ export const Panel = GObject.registerClass(
         this.statusArea[Utils.getSystemMenuInfo().name].container,
       )
       setMap(Pos.RIGHT_BOX, this._rightBox)
+      setMap(Pos.STATUS_TAIL, this._statusTail)
       setMap(Pos.DESKTOP_BTN, this._showDesktopButton)
     }
 
@@ -1443,6 +1468,72 @@ export const Panel = GObject.registerClass(
           stageCoord < rect[coord] + rect[dimension]
         )
       })
+    }
+
+    // M3E: the buttons of the status area other than the quick settings and the clock. Each takes the shared style (solo); one
+    // asking to trail the clock moves into the tail box, which the layout allocates right after the date menu; the clock is
+    // the group's middle while a trailing button is shown, its end otherwise. Called at every change of the right box or the tail.
+    _syncStatusButtons() {
+      if (this.isStandalone || !this._statusTail || !this.statusArea.dateMenu) return
+
+      for (const container of this._rightBox.get_children()) {
+        const button = container.child ?? container
+        if (!(button instanceof PanelMenu.ButtonBox)) continue
+        this._markSolo(button)
+        if (button.has_style_class_name(STATUS_TRAILING)) {
+          this._rightBox.remove_child(container)
+          this._statusTail.add_child(container)
+          return // the move raised the signals again
+        }
+      }
+
+      let shown = false
+      for (const container of this._statusTail.get_children()) {
+        const button = container.child ?? container
+        this._markSolo(button)
+        button.add_style_class_name(STATUS_TAIL)
+        if (!container._m3eTailVisible) {
+          container._m3eTailVisible = container.connect('notify::visible', () => this._syncStatusButtons())
+        }
+        shown = shown || container.visible
+      }
+      this.statusArea.dateMenu[(shown ? 'add' : 'remove') + '_style_class_name'](STATUS_MIDDLE)
+    }
+
+    // The shared style, put once on a button that does not carry it already (the class an extension chose is left to it).
+    _markSolo(button) {
+      if (button.has_style_class_name(STATUS_SOLO) || button.has_style_class_name('m3e-shelf-status-start') ||
+        button.has_style_class_name('m3e-shelf-status-end')) return
+      button.add_style_class_name(STATUS_SOLO)
+      button._m3eSolo = true
+    }
+
+    // M3E: the trailing buttons go back to the right box (the stock panel's) before the tail box is destroyed with the panel.
+    _releaseStatusTail() {
+      if (!this._statusTail) return
+      for (const container of this._statusTail.get_children()) {
+        const button = container.child ?? container
+        button.remove_style_class_name(STATUS_TAIL)
+        if (button._m3eSolo) {
+          button.remove_style_class_name(STATUS_SOLO)
+          delete button._m3eSolo
+        }
+        if (container._m3eTailVisible) container.disconnect(container._m3eTailVisible)
+        delete container._m3eTailVisible
+        this._statusTail.remove_child(container)
+        this._rightBox.insert_child_at_index(container, 0)
+      }
+      for (const container of [...this._rightBox.get_children()]) {
+        const button = container.child ?? container
+        if (button._m3eSolo) {
+          button.remove_style_class_name(STATUS_SOLO)
+          delete button._m3eSolo
+        }
+      }
+      this.statusArea.dateMenu?.remove_style_class_name(STATUS_MIDDLE)
+      this.panel.remove_child(this._statusTail)
+      this._statusTail.destroy()
+      this._statusTail = null
     }
 
     _onBoxActorAdded(box) {
