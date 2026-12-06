@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
 //
 // The pen menu of the ChromeOS layout: a long press of the pen on the launcher button (penLongPress.js in the shelf, which
-// announces it on global.zorinTaskbar as 'pen-long-press') opens a ring of simple pen tools around the pen (penRing.js).
+// announces it on global.zorinTaskbar as 'pen-long-press') opens a ring of simple pen tools around the launcher button (penRing.js).
 // A mouse or a finger never gets here: the shelf only announces a stylus. Lives while the ChromeOS layout does.
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -38,18 +38,17 @@ export class PenMenu {
         return this._ring !== null;
     }
 
-    // `press`: {x, y, monitor, anchor, axis}, the press point in stage coordinates, the index of the monitor of the shelf, the
-    // point the ring is centred on (the launcher button's centre; the press point when the caller gives none) and the axis
-    // across the shelf the ring slides along when it must make room; `direction` (the bench's seam): the text direction to lay
-    // the ring out for, the session's by default.
-    open({x, y, monitor, anchor = null, axis = null}, {direction} = {}) {
+    // `press`: {x, y, monitor, anchor}, the press point in stage coordinates, the index of the monitor of the shelf and the
+    // point the ring opens from, which is the centre of its circle or arc (the launcher button's centre; the press point when the
+    // caller gives none); `direction` (the bench's seam): the text direction to lay the ring out for, the session's by default.
+    open({x, y, monitor, anchor = null}, {direction} = {}) {
         if (this._ring || this._tool)
             return;
         const m = Main.layoutManager.monitors[monitor] ?? Main.layoutManager.primaryMonitor;
         const preferred = this._settings.get_string('pen-notebook-app');
         const tools = toolList(this._, {notebookInstalled: findNotebook(preferred) !== null});
         this._ring = new PenRing({
-            tools, at: anchor ?? {x, y}, axis, monitor: {x: m.x, y: m.y, width: m.width, height: m.height},
+            tools, at: anchor ?? {x, y}, monitor: {x: m.x, y: m.y, width: m.width, height: m.height},
             title: this._('Pen tools'),
             onPick: id => this._run(id),
             onClose: () => (this._ring = null),

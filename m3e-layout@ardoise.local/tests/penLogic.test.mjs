@@ -2,7 +2,7 @@
 // Pure rules of the pen menu's ring and of the long press: node --test m3e-layout@ardoise.local/tests
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {EDGE, ITEM_SIZE, MAX_WIDTH, MIN_WIDTH, RING_RADIUS, STEADY_WIDTH, labelPosition, minStep, nextIndex, pressureFromAxes, ringLayout, strokeWidth} from '../penLogic.js';
+import {EDGE, ITEM_SIZE, MAX_WIDTH, MIN_WIDTH, RING_RADIUS, RING_RADIUS_MAX, STEADY_WIDTH, labelPosition, minStep, nextIndex, pressureFromAxes, ringLayout, strokeWidth} from '../penLogic.js';
 import {LONG_PRESS_MS, LongPressTracker, SLOP_PX} from '../../src/penTracker.js';
 
 const screen = {x: 0, y: 0, width: 1410, height: 940};
@@ -36,17 +36,41 @@ test('at the shelf corner the ring becomes a fan inside the monitor, items apart
     }
 });
 
-test('a ring made room for across the shelf stays centred on the launcher button along the shelf', () => {
-    // A shelf along the bottom (axis y), a shelf at the left (axis x), the button at the corner or further along, both directions.
+test('the ring never moves: its centre is the launcher button, on every shelf side, position and direction', () => {
+    // A shelf along the bottom, one at the left, one at the right, one at the top; the button at the corner or further along.
+    const spots = [];
+    for (const bx of [24, 28, 40, 700, 1386])
+        spots.push({x: bx, y: 912}, {x: bx, y: 28}, {x: 28, y: bx % 940}, {x: 1382, y: bx % 940});
     for (const rtl of [false, true])
-        for (const bx of [24, 28, 40, 700, 1386]) {
-            const l = ringLayout({center: {x: bx, y: 912}, count: 6, bounds: screen, rtl, axis: 'y'});
-            assert.equal(l.center.x, bx, `bottom shelf, button at x=${bx}`);
-            assert.ok(l.items.every(p => inside(p)) && apart(l.items), `bottom shelf, button at x=${bx}`);
-            const s = ringLayout({center: {x: 28, y: bx % 940}, count: 6, bounds: screen, rtl, axis: 'x'});
-            assert.equal(s.center.y, bx % 940, `left shelf, button at y=${bx % 940}`);
-            assert.ok(s.items.every(p => inside(p)) && apart(s.items));
+        for (const c of spots) {
+            const l = ringLayout({center: c, count: 6, bounds: screen, rtl});
+            assert.deepEqual(l.center, c, JSON.stringify(c));
+            assert.ok(l.items.every(p => inside(p)) && apart(l.items), JSON.stringify(c));
+            // Every item stands on the circle around the button, whole or in part.
+            for (const p of l.items)
+                assert.ok(Math.abs(Math.hypot(p.x - c.x, p.y - c.y) - l.radius) < 1e-6, JSON.stringify(c));
         }
+});
+
+test('a bottom-left launcher opens a quarter-circle fan up and to the right, centred on the button', () => {
+    for (const rtl of [false, true]) {
+        const c = {x: 24, y: 916};
+        const l = ringLayout({center: c, count: 6, bounds: screen, rtl});
+        assert.equal(l.kind, 'fan');
+        assert.ok(l.radius > RING_RADIUS, 'the circle grew so that the arc holds six items');
+        for (const p of l.items) {
+            assert.ok(p.x > c.x && p.y < c.y + 1e-6, `item ${JSON.stringify(p)} is up and to the right of the button`);
+            assert.ok(Math.abs(Math.hypot(p.x - c.x, p.y - c.y) - l.radius) < 1e-6);
+        }
+    }
+});
+
+test('where the whole circle fits the radius stays the token, and at an edge it only grows as far as needed', () => {
+    assert.equal(ringLayout({center: {x: 700, y: 450}, count: 6, bounds: screen}).radius, RING_RADIUS);
+    const edge = ringLayout({center: {x: 700, y: 916}, count: 6, bounds: screen});
+    assert.ok(edge.radius >= RING_RADIUS && edge.radius < RING_RADIUS_MAX);
+    const smaller = ringLayout({center: {x: 700, y: 916}, count: 6, bounds: screen, radius: edge.radius - 4});
+    assert.ok(smaller.radius >= edge.radius - 4);
 });
 
 test('a fan keeps the order from the left end to the right end in LTR, and the reverse in RTL', () => {

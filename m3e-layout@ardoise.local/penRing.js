@@ -1,9 +1,9 @@
 // Copyright (C) 2026 Maxime Allanic. GPL-2.0-or-later.
 //
-// The pen menu's ring: round items around the point where the pen was held (penLogic.js lays them out), over a clear scrim
+// The pen menu's ring: round items on a circle (or an arc of it near an edge) around the launcher button's centre (penLogic.js lays them out), over a clear scrim
 // that takes the Shell's modal grab. An item is reached by the pen's tap, by hover (its label appears), or by the keyboard
 // (arrows in the ring's order, mirrored in right-to-left; Enter or Space picks; Escape or a tap outside closes). Each item has
-// its translated name as accessible name and as label. Items fly out of the press point on the M3E springs and back.
+// its translated name as accessible name and as label. Items fly out of the launcher button's centre on the M3E springs and back.
 import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
@@ -16,15 +16,15 @@ import {ITEM_SIZE, labelPosition, nextIndex, ringLayout} from './penLogic.js';
 const STAGGER_MS = 24;   // between one item and the next on the way out; the ring opens like a fan, not at once
 
 export class PenRing {
-    // `tools`: [{id, icon, label}]; `at`: {x, y} press point; `monitor`: its rect; `axis`: see ringLayout; `onPick(id)`, `onClose()`; `title`: name of the menu;
+    // `tools`: [{id, icon, label}]; `at`: {x, y} the ring's centre; `monitor`: its rect; `onPick(id)`, `onClose()`; `title`: name of the menu;
     // `direction`: the session's text direction (the bench plays the other one).
-    constructor({tools, at, monitor, axis = null, onPick, onClose, title, direction = Clutter.get_default_text_direction()}) {
+    constructor({tools, at, monitor, onPick, onClose, title, direction = Clutter.get_default_text_direction()}) {
         this._tools = tools;
         this._onPick = onPick;
         this._onClose = onClose;
         this._closed = false;
         this._rtl = direction === Clutter.TextDirection.RTL;
-        this._layout = ringLayout({center: at, count: tools.length, bounds: monitor, rtl: this._rtl, axis});
+        this._layout = ringLayout({center: at, count: tools.length, bounds: monitor, rtl: this._rtl});
         this._monitor = monitor;
         const stage = global.stage;
         this.actor = new St.Widget({
@@ -111,7 +111,7 @@ export class PenRing {
         this.close(() => this._onPick(id));
     }
 
-    // Items from the press point to their places (open) or back to it (close).
+    // Items from the ring's centre to their places (open) or back to it (close).
     _fly(open, done) {
         const c = this._layout.center;
         const moving = animationsOn();

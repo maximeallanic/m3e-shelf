@@ -4,15 +4,18 @@
 //
 // The ring is an M3E original: round items of ITEM_SIZE on a circle of RING_RADIUS around the press point of the pen,
 // the first item at the top, the others clockwise (counter-clockwise in a right-to-left session: the order is mirrored).
-// Near an edge of the monitor the circle no longer fits: the items then spread over the widest arc that does fit (a fan),
-// and when even that is too narrow for the items not to touch, the ring slides away from the nearest edge (along the one axis,
-// so that it stays centred on the press point across that axis) until it is wide enough, and along the other axis only if that fails.
-// It never leaves the monitor: every item keeps EDGE from its edges.
+// Near an edge of the monitor the circle no longer fits: the items then spread over the widest arc that does fit (a fan) around the
+// same centre, the launcher button's, and when that arc is too narrow for the items not to touch the circle grows until it is wide
+// enough. The centre never moves, so the fan always opens from the launcher button, on every shelf side and monitor.
+// Every item keeps EDGE from the monitor's edges.
 //
 // Numbers (contract/tokens/shelf.json, component.shelf.pen-menu-*; lint L12 checks them):
 export const RING_RADIUS = 96;   // pen-menu-radius
 export const ITEM_SIZE = 48;     // pen-menu-item
 export const EDGE = 8;           // pen-menu-edge
+// The circle grows by RADIUS_STEP while the arc that fits on the monitor is too narrow, and never beyond RING_RADIUS_MAX.
+export const RING_RADIUS_MAX = 480;
+const RADIUS_STEP = 4;
 // Least clear space between two neighbouring items on the ring (their rims), so that a stylus's tip lands on one only.
 export const ITEM_GAP = 8;
 
@@ -59,38 +62,33 @@ function widestArc(cx, cy, zone, radius) {
     return best;
 }
 
-// Where the items stand. `center`: the press point; `bounds`: the monitor {x, y, width, height}. Returns
-// `axis` ('x' or 'y'): the axis the ring slides along first (the one across the shelf), the nearest edge's by default. Returns
-// {center, kind: 'ring'|'fan', items: [{x, y}]} with each item's centre in the monitor's coordinates, item i = tool i.
-export function ringLayout({center, count, bounds, rtl = false, axis = null, radius = RING_RADIUS, item = ITEM_SIZE, edge = EDGE, gap = ITEM_GAP}) {
+// Where the items stand. `center`: the point the ring opens from (the launcher button's centre); `bounds`: the monitor
+// {x, y, width, height}. The centre never moves: the items stand on a circle around it. In the open that circle is whole. Near an
+// edge only an arc of it stays on the monitor: the items then spread over that arc, and when the arc is too narrow for them not
+// to touch, the circle grows (RADIUS_STEP at a time, up to RING_RADIUS_MAX) until its arc holds them. The ring never slides.
+// Returns {center, radius, kind: 'ring'|'fan', items: [{x, y}]} with each item's centre in the monitor's coordinates, item i = tool i.
+export function ringLayout({center, count, bounds, rtl = false, radius = RING_RADIUS, item = ITEM_SIZE, edge = EDGE, gap = ITEM_GAP}) {
     const half = item / 2;
     const zone = {x1: bounds.x + edge + half, y1: bounds.y + edge + half,
         x2: bounds.x + bounds.width - edge - half, y2: bounds.y + bounds.height - edge - half};
     const step = Math.min(360 / count, 360);
-    const need = count > 1 ? (count - 1) * minStep(radius, item, gap) : 0;
-    let cx = center.x;
-    let cy = center.y;
-    const toward = {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2};
-    let arc = widestArc(cx, cy, zone, radius);
-    const short = a => !a || (a.span < 360 && a.span < need);
-    // Slide, a few px at a time, until the arc holds the items apart. The press point is the launcher button's centre, which
-    // stands on the shelf's axis: the ring slides first along the axis that leaves the nearest edge, so that it stays centred on
-    // the button across the shelf; only when that is not enough does it also slide along the edge (the diagonal toward the middle).
-    const along = axis ?? [['x', cx - bounds.x], ['x', bounds.x + bounds.width - cx], ['y', cy - bounds.y], ['y', bounds.y + bounds.height - cy]]
-        .reduce((a, b) => (b[1] < a[1] ? b : a))[0];
-    for (const slide of [along, null]) {
-        for (let n = 0; n < 400 && short(arc); n++) {
-            const dx = slide === 'y' ? 0 : toward.x - cx;
-            const dy = slide === 'x' ? 0 : toward.y - cy;
-            const len = Math.hypot(dx, dy);
-            if (len === 0)
-                break;
-            const move = Math.min(4, len);
-            cx += dx / len * move;
-            cy += dy / len * move;
-            arc = widestArc(cx, cy, zone, radius);
-        }
+    const cx = center.x;
+    const cy = center.y;
+    const need = r => (count > 1 ? (count - 1) * minStep(r, item, gap) : 0);
+    const short = (a, r) => !a || (a.span < 360 && a.span < need(r));
+    // The smallest circle whose arc holds the items apart; when none does (a tiny monitor) the roomiest one found.
+    let r = radius;
+    let arc = widestArc(cx, cy, zone, r);
+    let best = {r, arc};
+    const room = c => (c.arc ? Math.min(c.arc.span, 360) - need(c.r) : -Infinity);
+    while (short(arc, r) && r < RING_RADIUS_MAX) {
+        r += RADIUS_STEP;
+        arc = widestArc(cx, cy, zone, r);
+        if (room({r, arc}) > room(best))
+            best = {r, arc};
     }
+    if (short(arc, r))
+        ({r, arc} = best);
     const angles = [];
     if (!arc || arc.span >= 360) {
         for (let k = 0; k < count; k++)
@@ -107,9 +105,9 @@ export function ringLayout({center, count, bounds, rtl = false, axis = null, rad
     const items = [];
     for (let i = 0; i < count; i++) {
         const a = angles[slotOf(i)] * RAD;
-        items.push({x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a)});
+        items.push({x: cx + r * Math.cos(a), y: cy + r * Math.sin(a)});
     }
-    return {center: {x: cx, y: cy}, kind: ring ? 'ring' : 'fan', items};
+    return {center: {x: cx, y: cy}, radius: r, kind: ring ? 'ring' : 'fan', items};
 }
 
 // The tool the keyboard moves to. Right/Down go to the next one and Left/Up to the previous one, Left and Right swapping in

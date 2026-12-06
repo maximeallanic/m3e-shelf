@@ -7,8 +7,9 @@
 //   - without a tool, the source device's type is PEN_DEVICE, ERASER_DEVICE or TABLET_DEVICE.
 // On a long press the button is released without a click (so the launcher does not open) and the shelf announces it on
 // global.zorinTaskbar ('pen-long-press', {x, y, monitor, source, anchor, axis}); m3e-layout answers with the radial menu.
-// The ring is anchored on the button, not on the press point: `anchor` is the button's centre in stage coordinates and `axis` the
-// axis across the shelf ('y' for a shelf at the bottom or the top, 'x' for one at a side), so the ring stays centred on the button.
+// The ring is anchored on the button, not on the press point: `anchor` is the button's centre in stage coordinates, the centre of
+// the ring's circle or arc (it never moves). `axis` is the axis across the shelf ('y' for a shelf at the bottom or the top, 'x' for
+// one at a side); the ring no longer reads it, it stays for listeners that want the shelf's orientation.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 
