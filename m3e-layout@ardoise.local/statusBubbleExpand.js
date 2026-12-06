@@ -149,10 +149,14 @@ export class QuickSettingsExpand {
         if (items.length === 0)
             return this._measured ?? 0;
         this._measured = collapsedBottom(this._tiles.measure());
-        for (const {actor} of items.filter(i => i.tile)) {
+        // Every item of the grid that carries a menu expands the panel when it opens: the tiles' menus and the system row's power menu
+        // (the Shell's SystemItem.menu). These menus are laid out in the grid, which collapsed is clipped at its first row: one that
+        // opened there would be cut (user, 2026-12-06: the power menu of the collapsed quick settings showed only part of its items).
+        for (const {actor} of items.filter(i => i.tile || i.actor.menu)) {
             if (actor.menu && !this._tileMenus.has(actor)) {
                 this._tileMenus.add(actor);
-                actor.menu.connect('open-state-changed', (_m, open) => open && this.animateTo(1));
+                // Disconnected in destroy(): the menus belong to the Shell and outlive this object (the power menu, a tile that stays).
+                this._ids.push([actor.menu, actor.menu.connect('open-state-changed', (_m, open) => open && this.animateTo(1))]);
             }
         }
         return this._measured;
