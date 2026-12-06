@@ -2132,12 +2132,10 @@ export const ShowAppsIconWrapper = class extends EventEmitter {
     return false
   }
 
+  // The launcher button shows no hint: ChromeOS and the Pixel have none on theirs. The label text stays (setLabelText sets
+  // the accessible name), it is only never shown. The app icons keep theirs (TaskbarAppIcon.shouldShowTooltip).
   shouldShowTooltip() {
-    return (
-      SETTINGS.get_boolean('show-tooltip') &&
-      this.actor.hover &&
-      (!this._menu || !this._menu.isOpen)
-    )
+    return false
   }
 
   destroy() {
